@@ -8,10 +8,12 @@ import { Card } from './Widgets'
 const title = 'text-[1.65em] font-medium tracking-tight'
 const pill = 'rounded-full px-[0.8em] py-[0.25em] text-[0.95em] whitespace-nowrap'
 const row = 'flex items-center gap-[1em] rounded-[1em] bg-ink/5 px-[1.1em]'
-const Head = ({ children, note }) => (
+/* on phones the timetable and approvals sit side by side: the card fills its half, with larger type and less detail */
+const half = 'h-full max-sm:*:!h-full max-sm:*:p-[1.1em] max-sm:*:text-[calc(100cqw/18)]'
+const Head = ({ children, note, noteClass = '' }) => (
   <div className="flex items-center justify-between gap-[1em]">
     <p className={title}>{children}</p>
-    <span className="rounded-[0.8em] border border-ink/15 bg-ink/6 px-[0.9em] py-[0.4em] text-[1.05em] whitespace-nowrap">{note}</span>
+    <span className={`rounded-[0.8em] border border-ink/15 bg-ink/6 px-[0.9em] py-[0.4em] text-[1.05em] whitespace-nowrap ${noteClass}`}>{note}</span>
   </div>
 )
 
@@ -24,17 +26,17 @@ const periods = [
 
 export function TimetableCard() {
   return (
-    <Card>
-      <Head note="CSE, Semester 5">Today's timetable</Head>
+    <Card className={half}>
+      <Head note="CSE, Semester 5" noteClass="max-sm:hidden">Today's timetable</Head>
       <ul className="mt-[1em] space-y-[0.45em]">
         {periods.map(([time, subject, place, state]) => (
-          <li key={time} className={`${row} py-[0.4em] ${state === 'Now' ? 'ring-1 ring-mint/50' : ''}`}>
-            <span className="w-[3.6em] shrink-0 text-[1.1em] text-ink/60 tabular-nums">{time}</span>
+          <li key={time} className={`${row} py-[0.4em] max-sm:gap-[0.7em] max-sm:px-[0.7em] max-sm:py-[0.75em] ${state === 'Now' ? 'ring-1 ring-mint/50' : ''}`}>
+            <span className="w-[3.6em] shrink-0 text-[1.1em] text-ink/60 tabular-nums max-sm:w-[2.8em] max-sm:text-[0.95em]">{time}</span>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[1.2em]">{subject}</span>
-              <span className="block truncate text-[0.95em] text-ink/45">{place}</span>
+              <span className="block truncate text-[1.2em] max-sm:whitespace-normal">{subject}</span>
+              <span className="block truncate text-[0.95em] text-ink/45 max-sm:hidden">{place}</span>
             </span>
-            <span className={`${pill} ${state === 'Now' ? 'bg-mint text-night' : 'bg-ink/8 text-ink/60'}`}>{state}</span>
+            <span className={`${pill} max-sm:hidden ${state === 'Now' ? 'bg-mint text-night' : 'bg-ink/8 text-ink/60'}`}>{state}</span>
           </li>
         ))}
       </ul>
@@ -50,14 +52,14 @@ const requests = [
 
 export function ApprovalsCard() {
   return (
-    <Card>
-      <Head note="3 waiting">Approvals</Head>
+    <Card className={half}>
+      <Head note="3 waiting" noteClass="max-sm:hidden">Approvals</Head>
       <ul className="mt-[1.3em] space-y-[0.7em]">
         {requests.map(([what, who], i) => (
-          <li key={what} className={`${row} py-[1.05em]`}>
+          <li key={what} className={`${row} py-[1.05em] max-sm:flex-col max-sm:items-start max-sm:gap-[0.5em] max-sm:px-[0.8em] max-sm:py-[0.75em]`}>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[1.25em]">{what}</span>
-              <span className="mt-[0.2em] block text-[0.95em] text-ink/45">{who}</span>
+              <span className="block truncate text-[1.25em] max-sm:whitespace-normal max-sm:text-[1.15em]">{what}</span>
+              <span className="mt-[0.2em] block text-[0.95em] text-ink/45 max-sm:hidden">{who}</span>
             </span>
             {i === 0 ? (
               <span className={`${pill} flex items-center gap-[0.4em] bg-mint/15 text-mint`}><Check className="size-[1.1em]" />Approved</span>
@@ -67,7 +69,7 @@ export function ApprovalsCard() {
           </li>
         ))}
       </ul>
-      <p className="mt-[1em] text-[1em] text-ink/45">Every decision is saved with who approved it.</p>
+      <p className="mt-[1em] text-[1em] text-ink/45 max-sm:hidden">Every decision is saved with who approved it.</p>
     </Card>
   )
 }

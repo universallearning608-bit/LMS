@@ -34,7 +34,7 @@ export default function HeroPanels() {
         {...swipe.props}
         className="relative grid items-start gap-4 md:grid-cols-[1fr_1.35fr_1fr] max-md:flex max-md:snap-x max-md:snap-mandatory max-md:items-stretch max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
       >
-      <article className={`${card} ${slide} h-52 md:mt-8 max-md:h-60`}>
+      <article className={`${card} ${slide} h-52 md:mt-8 max-md:h-60 max-sm:h-52 max-sm:p-4`}>
         <Head Icon={Video} title="Live class" note="Operating Systems, III year CSE" />
         <p className="mt-4 text-lg leading-snug font-semibold tracking-tight">Process scheduling</p>
         <p className="text-sm text-night/55">Today, 10:00 AM with Dr. Meera Iyer</p>
@@ -44,7 +44,7 @@ export default function HeroPanels() {
         </div>
       </article>
 
-      <article className={`${card} ${slide} h-60`}>
+      <article className={`${card} ${slide} h-60 max-sm:h-52 max-sm:p-4`}>
         <Head Icon={ClipboardCheck} title="Assignment graded" note="Compiler Design, unit 2" />
         <div className="mt-4 flex items-end justify-between gap-3">
           <p className="text-base leading-snug font-semibold tracking-tight">Build an LL(1) parsing table</p>
@@ -54,7 +54,7 @@ export default function HeroPanels() {
         <p className="mt-auto text-xs text-night/55 md:max-lg:hidden">Marked by faculty, added to the gradebook</p>
       </article>
 
-      <article className={`${card} ${slide} h-52 md:mt-8 max-md:h-60`}>
+      <article className={`${card} ${slide} h-52 md:mt-8 max-md:h-60 max-sm:h-52 max-sm:p-4`}>
         <Head Icon={BookOpen} title="My course" note="Data Structures" />
         <p className="mt-4 flex items-baseline gap-2">
           <span className="text-3xl font-semibold tracking-tight tabular-nums">72%</span>
