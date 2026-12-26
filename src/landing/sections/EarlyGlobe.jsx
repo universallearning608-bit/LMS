@@ -69,7 +69,7 @@ export default function EarlyGlobe() {
       </div>
 
       <div className="min-w-0 max-xl:order-first md:max-xl:col-span-2">
-        <div className="max-md:mx-auto max-md:w-full max-md:max-w-[16rem]">
+        <div className="max-md:mx-auto max-md:w-full max-md:max-w-[20rem]">
           <Globe places={CAMPUSES} active={active} onPick={setActive} />
         </div>
         <p className="text-center text-xs text-night/45">Drag to turn the globe</p>

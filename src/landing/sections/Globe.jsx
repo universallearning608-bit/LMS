@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useInView, useReducedMotion } from 'framer-motion'
+import createEarth from './earthSphere'
 import land from './land.json'
 
 /* A turning globe drawn on canvas. It faces the active campus, can be dragged, and each pin can be picked. */
@@ -38,6 +39,9 @@ export default function Globe({ places, active, onPick }) {
     const ctx = canvas.getContext('2d')
     let size = 0
     let frame = 0
+    // phones get the photographed Earth; wider screens keep the dotted one
+    const phone = window.matchMedia('(max-width: 767px)')
+    let earth = null
 
     const draw = (time = 0) => {
       const state = view.current
@@ -70,24 +74,28 @@ export default function Globe({ places, active, onPick }) {
 
       ctx.clearRect(0, 0, size, size)
 
-      // halo and sphere
+      if (phone.matches && earth === null) earth = createEarth(() => draw()) ?? false
+      const photo = phone.matches && earth && earth.paint(canvas.width, R / size, state.lat, state.lon)
+      if (photo) ctx.drawImage(earth.canvas, 0, 0, size, size)
+
+      // halo and sphere, until there is a photograph to show
       const halo = ctx.createRadialGradient(c, c, R * 0.96, c, c, size / 2)
       halo.addColorStop(0, 'rgba(79,195,154,0.3)')
       halo.addColorStop(1, 'rgba(79,195,154,0)')
       ctx.fillStyle = halo
       circle(c, c, size / 2)
-      ctx.fill()
+      if (!photo) ctx.fill()
       const body = ctx.createRadialGradient(c - R * 0.4, c - R * 0.45, R * 0.1, c, c, R)
       body.addColorStop(0, '#23443c')
       body.addColorStop(0.6, '#15211f')
       body.addColorStop(1, '#101316')
       ctx.fillStyle = body
       circle(c, c, R)
-      ctx.fill()
+      if (!photo) ctx.fill()
 
       // land, brighter towards the viewer
       const dot = Math.max(0.8, size * 0.0033)
-      for (const point of DOTS) {
+      for (const point of photo ? [] : DOTS) {
         const [x, y, z] = project(point)
         if (z <= 0) continue
         ctx.fillStyle = `rgba(150,226,197,${0.14 + z * 0.55})`
@@ -102,7 +110,7 @@ export default function Globe({ places, active, onPick }) {
         const path = arc(from, vector(place.lat, place.lon)).map(project)
         const shown = ([, , z]) => z > 0 // hide whatever has passed behind the globe
         ctx.lineWidth = 1.2
-        ctx.strokeStyle = 'rgba(111,240,189,0.45)'
+        ctx.strokeStyle = photo ? 'rgba(255,255,255,0.75)' : 'rgba(111,240,189,0.45)'
         ctx.beginPath()
         path.forEach((p, k) => (k && shown(p) && shown(path[k - 1]) ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])))
         ctx.stroke()
@@ -133,7 +141,7 @@ export default function Globe({ places, active, onPick }) {
         ctx.fillStyle = place.colour
         ctx.strokeStyle = '#fff'
         ctx.lineWidth = 2
-        circle(x, y, on ? 7 : 4.5)
+        circle(x, y, photo ? (on ? 5.5 : 3.5) : on ? 7 : 4.5)
         ctx.fill()
         ctx.stroke()
 
