@@ -1,0 +1,28 @@
+/** Light tab that joins the frame's surround, with sloped sides and rounded shoulders.
+    edge="top" hangs from the top of the frame, edge="bottom" rises from the bottom. */
+const EDGE = 'M0 0C11 0 16 3 21 11L38 40C43 48 49 52 60 52'
+const halo = '[filter:drop-shadow(0_0_4px_var(--color-mint))_drop-shadow(0_0_12px_color-mix(in_srgb,var(--color-mint)_70%,transparent))]'
+
+function Side({ className = '', glow }) {
+  return (
+    <svg viewBox="0 0 60 52" preserveAspectRatio="none" className={`h-full w-8 shrink-0 fill-ink sm:w-[60px] ${glow ? 'overflow-visible' : ''} ${className}`} aria-hidden>
+      <path d={`${EDGE}V0Z`} />
+      {glow && <path d={EDGE} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" className={`stroke-mint ${halo}`} />}
+    </svg>
+  )
+}
+
+/** glow draws a lit mint line along the tab's outline. */
+export default function Notch({ edge = 'top', className = 'h-12 sm:h-[52px]', glow = false, children }) {
+  const top = edge === 'top'
+  return (
+    <div className={`flex ${top ? '-mt-px' : '-mb-px'} ${className}`}>
+      <Side glow={glow} className={`-mr-px ${top ? '' : '-scale-y-100'}`} />
+      <div className="relative min-w-0 flex-1 bg-ink px-1 sm:px-3">
+        {children}
+        {glow && <span aria-hidden className={`absolute -inset-x-px h-0.5 bg-mint ${top ? '-bottom-px' : '-top-px'} ${halo}`} />}
+      </div>
+      <Side glow={glow} className={`-ml-px ${top ? '-scale-x-100' : '-scale-100'}`} />
+    </div>
+  )
+}
