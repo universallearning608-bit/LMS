@@ -3,15 +3,19 @@ import { BookOpen, ClipboardCheck, Video } from 'lucide-react'
 import useAutoSwipe from '../useAutoSwipe'
 
 /* The three things a student does most: attend a class, get work marked, follow a course. Names and figures are samples. */
-const card = 'flex flex-col rounded-2xl bg-ink p-5 text-left text-night shadow-[0_24px_60px_-24px_rgb(0_0_0/0.7)]'
+/* phones: the cards turn into dark frosted glass */
+const glass = 'max-sm:border max-sm:border-white/15 max-sm:bg-transparent max-sm:bg-linear-to-br max-sm:from-white/14 max-sm:via-white/5 max-sm:to-mint/10 max-sm:text-ink max-sm:shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_20px_40px_-24px_rgb(0_0_0/0.8)] max-sm:backdrop-blur-xl'
+/* secondary text on either surface */
+const faint = 'text-night/55 max-sm:text-ink/60'
+const card = 'flex flex-col rounded-2xl bg-ink p-5 text-left text-night shadow-[0_24px_60px_-24px_rgb(0_0_0/0.7)] ' + glass
 
 function Head({ Icon, title, note }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-9 place-items-center rounded-lg bg-mint-deep/15 text-mint-deep"><Icon size={18} aria-hidden /></span>
+      <span className="grid size-9 place-items-center rounded-lg bg-mint-deep/15 text-mint-deep max-sm:bg-mint/15 max-sm:text-mint"><Icon size={18} aria-hidden /></span>
       <span>
         <span className="block text-sm font-semibold">{title}</span>
-        <span className="block text-xs text-night/55">{note}</span>
+        <span className={`block text-xs ${faint}`}>{note}</span>
       </span>
     </div>
   )
@@ -37,10 +41,10 @@ export default function HeroPanels() {
       <article className={`${card} ${slide} h-52 md:mt-8 max-md:h-60 max-sm:h-52 max-sm:p-4`}>
         <Head Icon={Video} title="Live class" note="Operating Systems, III year CSE" />
         <p className="mt-4 text-lg leading-snug font-semibold tracking-tight">Process scheduling</p>
-        <p className="text-sm text-night/55">Today, 10:00 AM with Dr. Meera Iyer</p>
+        <p className={`text-sm ${faint}`}>Today, 10:00 AM with Dr. Meera Iyer</p>
         <div className="mt-auto flex items-center justify-between gap-2 text-xs">
-          <span className="text-night/55">86 students joined</span>
-          <span className="rounded-lg bg-night px-3 py-1.5 font-semibold text-white">Join class</span>
+          <span className={`${faint}`}>86 students joined</span>
+          <span className="rounded-lg bg-night px-3 py-1.5 font-semibold text-white max-sm:bg-mint max-sm:text-night">Join class</span>
         </div>
       </article>
 
@@ -48,22 +52,22 @@ export default function HeroPanels() {
         <Head Icon={ClipboardCheck} title="Assignment graded" note="Compiler Design, unit 2" />
         <div className="mt-4 flex items-end justify-between gap-3">
           <p className="text-base leading-snug font-semibold tracking-tight">Build an LL(1) parsing table</p>
-          <p className="shrink-0 text-2xl leading-none font-semibold tracking-tight tabular-nums">18<span className="text-sm text-night/45"> / 20</span></p>
+          <p className="shrink-0 text-2xl leading-none font-semibold tracking-tight tabular-nums">18<span className="text-sm text-night/45 max-sm:text-ink/50"> / 20</span></p>
         </div>
-        <p className="mt-3 rounded-xl bg-mint-deep/18 px-3.5 py-2 text-sm leading-snug">Table is correct. Show how you removed the left recursion.</p>
-        <p className="mt-auto text-xs text-night/55 md:max-lg:hidden">Marked by faculty, added to the gradebook</p>
+        <p className="mt-3 rounded-xl bg-mint-deep/18 max-sm:bg-mint/15 px-3.5 py-2 text-sm leading-snug">Table is correct. Show how you removed the left recursion.</p>
+        <p className={`mt-auto text-xs ${faint} md:max-lg:hidden`}>Marked by faculty, added to the gradebook</p>
       </article>
 
       <article className={`${card} ${slide} h-52 md:mt-8 max-md:h-60 max-sm:h-52 max-sm:p-4`}>
         <Head Icon={BookOpen} title="My course" note="Data Structures" />
         <p className="mt-4 flex items-baseline gap-2">
           <span className="text-3xl font-semibold tracking-tight tabular-nums">72%</span>
-          <span className="text-sm text-night/55">8 of 11 lessons</span>
+          <span className={`text-sm ${faint}`}>8 of 11 lessons</span>
         </p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-night/8">
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-night/8 max-sm:bg-white/12">
           <div className="h-full w-[72%] rounded-full bg-mint-deep" />
         </div>
-        <p className="mt-auto text-xs text-night/55">Next lesson: Trees and traversal</p>
+        <p className={`mt-auto text-xs ${faint}`}>Next lesson: Trees and traversal</p>
       </article>
       </div>
       <div className="mt-2 flex justify-center gap-1 md:hidden">

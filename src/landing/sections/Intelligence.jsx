@@ -224,16 +224,18 @@ export default function Intelligence() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 py-20">
-        <ul aria-label="What the platform handles" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-5">
+      <div className="mx-auto max-w-4xl px-4 py-20 max-sm:py-12">
+        <ul aria-label="What the platform handles" className="grid grid-cols-2 gap-x-6 gap-y-10 max-sm:gap-2.5 sm:grid-cols-3 md:grid-cols-5">
           {capabilities.map(([name, Icon]) => (
-            <li key={name} className="flex items-center justify-center gap-2 text-base font-semibold tracking-tight whitespace-nowrap text-night/80 transition-colors hover:text-mint-deep sm:text-lg">
-              <Icon size={22} strokeWidth={2.2} className="shrink-0" aria-hidden />
+            <li key={name} className="flex items-center justify-center gap-2 text-base font-semibold tracking-tight whitespace-nowrap text-night/80 transition-colors hover:text-mint-deep sm:text-lg max-sm:justify-start max-sm:rounded-2xl max-sm:border max-sm:border-mint-deep/25 max-sm:bg-linear-to-br max-sm:from-white max-sm:to-mint/15 max-sm:p-2.5 max-sm:text-[14px] max-sm:leading-tight max-sm:whitespace-normal max-sm:text-left max-sm:text-night max-sm:max-[359px]:gap-1.5 max-sm:max-[359px]:p-2 max-sm:max-[359px]:text-[12px] max-sm:shadow-[0_10px_24px_-18px_rgb(15_16_20/0.45)]">
+              <span className="shrink-0 max-sm:grid max-sm:size-10 max-sm:place-items-center max-sm:rounded-xl max-sm:bg-night max-sm:text-mint max-sm:max-[359px]:size-8">
+                <Icon size={22} strokeWidth={2.2} className="max-sm:size-5" aria-hidden />
+              </span>
               {name}
             </li>
           ))}
         </ul>
-        <p className="mx-auto mt-12 max-w-lg text-sm leading-relaxed text-night/60 text-balance">
+        <p className="mx-auto mt-12 max-sm:mt-6 max-w-lg text-sm leading-relaxed text-night/60 text-balance">
           One platform for the daily work of schools, colleges and universities.<span className="max-sm:hidden"> Screens above show sample data.</span>
         </p>
       </div>

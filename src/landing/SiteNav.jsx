@@ -94,7 +94,7 @@ export default function SiteNav() {
         </Notch>
 
         <div className="mt-2.5 flex h-11 items-center gap-6 justify-self-end">
-          <a href={site.loginUrl} className="glass glass-dark inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint">Log In</a>
+          <a href={site.loginUrl} className="glass glass-dark inline-flex h-11 max-sm:hidden items-center rounded-full px-5 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint">Log In</a>
           <a
             href={demoUrl}
             className="glass glass-mint inline-flex h-11 items-center gap-2.5 rounded-full px-5 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint max-lg:hidden"
