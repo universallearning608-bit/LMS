@@ -42,7 +42,7 @@ const Stack = () => [3, 2, 1, 0].map((i) => <Disc key={i} i={i} {...layers[i]} /
 
 export default function WhyStack() {
   return (
-    <section id="why-learnivora" className="relative scroll-mt-20 overflow-hidden border-t border-night/8 bg-white px-5 py-24 text-center text-night sm:py-28">
+    <section id="why-learnivora" className="relative scroll-mt-20 overflow-hidden border-t border-night/8 bg-white px-5 py-24 text-center text-night sm:py-28 max-sm:px-4 max-sm:py-12">
       {/* the grid drawing crosses the text on phones, so it stays off there */}
       <div className="max-sm:hidden">
         <SectionArt variant="iso" />
@@ -55,7 +55,7 @@ export default function WhyStack() {
         </p>
       </m.div>
 
-      <div className="relative mx-auto mt-10 max-w-[1100px] lg:aspect-[1100/540]">
+      <div className="relative mx-auto mt-10 max-w-[1100px] max-sm:mt-6 lg:aspect-[1100/540]">
         <svg aria-hidden viewBox="0 0 1100 540" className="w-full max-lg:hidden">
           {layers.map(({ title, colour, side }, i) => (
             <g key={title}>
@@ -66,20 +66,20 @@ export default function WhyStack() {
           <Stack />
         </svg>
         {/* small screens: the stack alone, cropped to its own width */}
-        <svg aria-hidden viewBox={`${CX - RX - 4} 0 ${RX * 2 + 8} 540`} className="mx-auto mb-12 w-56 max-sm:mb-8 max-sm:w-48 lg:hidden">
+        <svg aria-hidden viewBox={`${CX - RX - 4} 0 ${RX * 2 + 8} 540`} className="mx-auto mb-12 w-56 max-sm:mb-5 max-sm:w-28 lg:hidden">
           <Stack />
         </svg>
 
         {/* below lg each point is a card, marked with the icon and colour of its disc */}
-        <ul className="max-lg:mx-auto max-lg:grid max-lg:max-w-2xl max-lg:gap-3 sm:max-lg:grid-cols-2">
+        <ul className="max-lg:mx-auto max-lg:grid max-lg:max-w-2xl max-lg:gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 sm:max-lg:grid-cols-2">
           {layers.map(({ title, text, side, icon: Icon, colour }, i) => (
-            <li key={title} className={`text-left max-lg:flex max-lg:items-start max-lg:gap-3.5 max-lg:rounded-2xl max-lg:border max-lg:border-night/8 max-lg:bg-white max-lg:p-4 max-lg:shadow-[0_14px_28px_-22px_rgb(21_22_26/0.45)] lg:absolute lg:top-(--y) lg:w-[27%] ${side < 0 ? 'lg:left-[1.5%]' : 'lg:right-[1.5%]'}`} style={{ '--y': `${((cy(i) + 24) / 540) * 100}%` }}>
-              <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl text-white lg:hidden" style={{ background: colour }}>
+            <li key={title} className={`text-left max-lg:flex max-lg:items-start max-lg:gap-3.5 max-lg:rounded-2xl max-lg:border max-lg:border-night/8 max-lg:bg-white max-lg:p-4 max-sm:flex-col max-sm:gap-2.5 max-sm:p-3 max-lg:shadow-[0_14px_28px_-22px_rgb(21_22_26/0.45)] lg:absolute lg:top-(--y) lg:w-[27%] ${side < 0 ? 'lg:left-[1.5%]' : 'lg:right-[1.5%]'}`} style={{ '--y': `${((cy(i) + 24) / 540) * 100}%` }}>
+              <span aria-hidden className="grid size-11 max-sm:size-9 shrink-0 place-items-center rounded-xl text-white lg:hidden" style={{ background: colour }}>
                 <Icon size={22} strokeWidth={1.9} />
               </span>
               <div>
-                <h3 className="text-xl font-semibold tracking-tight max-lg:text-base max-lg:leading-snug">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-night/60 max-lg:mt-1">{text}</p>
+                <h3 className="text-xl font-semibold tracking-tight max-lg:text-base max-lg:leading-snug max-sm:text-sm">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-night/60 max-lg:mt-1 max-sm:text-xs max-sm:leading-normal">{text}</p>
               </div>
             </li>
           ))}

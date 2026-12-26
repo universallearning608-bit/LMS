@@ -47,7 +47,7 @@ export default function Hero() {
 
           {/* The cards peek into the first screen; the name strip appears on scroll */}
           <div className="relative">
-            <div className="relative mb-5 max-sm:mb-2">
+            <div className="relative mb-5 max-sm:hidden">
               <HeroPanels />
             </div>
             <Notch edge="bottom" className="relative mx-auto h-[4.5rem] w-[calc(100%-2rem)] max-w-5xl max-sm:hidden lg:w-[calc(100%-18rem)]">

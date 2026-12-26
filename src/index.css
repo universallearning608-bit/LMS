@@ -249,3 +249,85 @@
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(5%, -6%, 0) scale(1.12); }
 }
+
+/* Core feature cards on phones. Each product screen is a white sheet that runs off the bottom of its card.
+   Unlayered on purpose, so it wins over the utility classes used by the wider layout. */
+@media (max-width: 767px) {
+  .feature-card {
+    border: 0;
+    box-shadow: 0 16px 28px -22px rgb(21 22 26 / 0.55);
+  }
+  .feature-card::before,
+  .feature-card::after,
+  .feature-card .feature-tag {
+    display: none;
+  }
+  .feature-card h3 {
+    margin-top: 0.25rem;
+    font-size: 1.375rem;
+    line-height: 1.25;
+  }
+  .feature-card > :last-child {
+    --color-bg: #ffffff;
+    --color-ink: var(--color-night);
+    --color-mint: #23875f;
+    --color-warning: #b7791f;
+    flex: 1 0 auto;
+    align-self: stretch;
+    margin: 0 0.75rem;
+    padding: 1.125rem 1rem 1.25rem;
+    border-radius: 14px 14px 0 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+  }
+  /* the sheet is the only frame: the screen inside it loses its own */
+  .feature-card .card-face {
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: calc(100cqw / 27);
+  }
+  /* list rows are ruled lines, not a stack of tiles */
+  .feature-card ol > li {
+    border-top: 1px solid rgb(21 22 26 / 0.09);
+    border-radius: 0;
+    background: none;
+    padding: 0.6rem 0;
+  }
+  .feature-card ol > li > span:first-child {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+  .feature-card ol > li > span:last-child {
+    background: none;
+    padding: 0;
+    font-size: 11px;
+  }
+  .feature-card ol {
+    margin-top: 0.75rem;
+  }
+  .feature-card ol > li + li {
+    margin-top: 0;
+  }
+  .feature-card dl {
+    column-gap: 1rem;
+    row-gap: 0;
+  }
+  .feature-card dl > div {
+    border-top: 1px solid rgb(21 22 26 / 0.09);
+    border-radius: 0;
+    background: none;
+    padding: 1.1rem 0;
+  }
+  .feature-card dl {
+    margin-top: 1.25rem;
+  }
+  /* small grey text needs to stay readable on white */
+  .feature-card > :last-child [class*='text-ink/4'],
+  .feature-card > :last-child [class*='text-ink/5'] {
+    color: rgb(21 22 26 / 0.62);
+  }
+}

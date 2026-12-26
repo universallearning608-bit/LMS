@@ -15,7 +15,7 @@ const sea = {
   background: 'linear-gradient(100deg, var(--color-night) 10%, color-mix(in srgb, var(--color-rotation-3) 40%, var(--color-night)) 45%, var(--color-night))',
 }
 
-const card = 'lit relative overflow-hidden rounded-[22px] border border-white/30 text-left text-ink shadow-[0_30px_50px_-34px_rgb(21_22_26/0.6)] transition-shadow duration-300 hover:shadow-[0_36px_60px_-30px_rgb(21_22_26/0.7)]'
+const card = 'feature-card lit relative overflow-hidden rounded-[22px] border border-white/30 text-left text-ink shadow-[0_30px_50px_-34px_rgb(21_22_26/0.6)] transition-shadow duration-300 hover:shadow-[0_36px_60px_-30px_rgb(21_22_26/0.7)]'
 
 /* One swipeable card per screen on phones; on larger screens the wrapper disappears and the grid lays the card out */
 const slide = 'md:contents max-md:flex max-md:w-full max-md:shrink-0 max-md:snap-center max-md:snap-always max-md:flex-col'
@@ -26,7 +26,7 @@ const TITLES = ['Courses', 'Marking', 'Results', 'Records']
 function Copy({ tag, title, children }) {
   return (
     <div className="p-5">
-      <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[13px]">{tag}</span>
+      <span className="feature-tag inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[13px]">{tag}</span>
       <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>
       <p className="mt-2 text-sm leading-relaxed text-ink/75">{children}</p>
     </div>
