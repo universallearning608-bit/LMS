@@ -77,18 +77,19 @@ function Slide() {
 
 function LiveClass() {
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl text-ink shadow-[0_18px_34px_-22px_rgb(21_22_26/0.7)]" style={board}>
+    <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl text-ink shadow-[0_18px_34px_-22px_rgb(21_22_26/0.7)] max-sm:rounded-xl max-sm:!bg-night max-sm:!bg-none max-sm:shadow-none" style={board}>
       <div className="flex items-center gap-3 px-4 pt-3">
-        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-mint px-2 py-1 text-[10px] font-semibold text-night">
-          <i className="size-1.5 animate-pulse rounded-full bg-night" />Live now
+        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-mint px-2 py-1 text-[10px] font-semibold text-night max-sm:bg-transparent max-sm:p-0 max-sm:text-[12px] max-sm:text-mint">
+          <i className="size-1.5 animate-pulse rounded-full bg-night max-sm:bg-mint" />Live now
         </span>
-        <p className="truncate text-xs text-ink/70">Physics XI-B with Mr. Arun Kumar</p>
+        <p className="truncate text-xs text-ink/70 max-sm:hidden">Physics XI-B with Mr. Arun Kumar</p>
         <span className="ml-auto shrink-0 text-[11px] text-ink/55">24 min</span>
       </div>
 
       <div className="flex min-h-0 flex-1 gap-3 px-4 py-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="font-display text-lg leading-tight">Newton's third law</p>
+          <p className="text-[11px] text-ink/55 sm:hidden">Physics XI-B, Mr. Arun Kumar</p>
           <div className="min-h-0 flex-1"><Slide /></div>
         </div>
         <div className="flex w-36 shrink-0 flex-col justify-end gap-2 max-lg:hidden">
@@ -116,7 +117,7 @@ function LiveClass() {
             <span key={initials} className="grid size-6 place-items-center rounded-full text-[9px] font-semibold text-night ring-2 ring-bg" style={{ background: Object.values(subjects)[i] }}>{initials}</span>
           ))}
         </div>
-        <p className="min-w-0 truncate text-[11px] text-ink/70">36 of 38 joined, recording saves to lesson 7</p>
+        <p className="min-w-0 truncate text-[11px] text-ink/70">36 of 38 joined<span className="max-sm:hidden">, recording saves to lesson 7</span></p>
         <span className="ml-auto shrink-0 rounded-lg bg-ink px-3 py-1.5 text-[11px] font-semibold text-night">Join class</span>
       </div>
     </div>
@@ -125,16 +126,16 @@ function LiveClass() {
 
 function Tasks() {
   return (
-    <div className={`${panel} flex min-h-0 flex-col px-4 py-3 sm:max-lg:hidden`}>
+    <div className={`${panel} flex min-h-0 flex-col px-4 py-3 sm:max-lg:hidden max-sm:rounded-xl max-sm:border-night/10 max-sm:shadow-none`}>
       <p className="text-sm font-semibold">Waiting for you</p>
       <ul className="mt-1 flex min-h-0 flex-1 flex-col">
         {tasks.map(([title, detail, action]) => (
           <li key={title} className="flex flex-1 items-center gap-3 border-b border-night/6 last:border-0">
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-xs font-semibold">{title}</span>
+              <span className="block truncate text-xs font-semibold max-sm:text-[12.5px] max-sm:font-medium max-sm:whitespace-normal">{title}</span>
               <span className="block truncate text-[11px] text-night/50">{detail}</span>
             </span>
-            <span className="w-16 shrink-0 rounded-lg bg-night/5 py-1 text-center text-[11px] font-semibold">{action}</span>
+            <span className="w-16 shrink-0 rounded-lg bg-night/5 py-1 text-center text-[11px] font-semibold max-sm:w-auto max-sm:bg-transparent max-sm:py-2 max-sm:text-right max-sm:text-xs max-sm:text-[#1f7a5a]">{action}</span>
           </li>
         ))}
       </ul>

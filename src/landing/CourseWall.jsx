@@ -187,7 +187,7 @@ function Tile({ index, version }) {
   const [label, Icon, screen, versions] = KINDS[index % KINDS.length]
   return (
     <div className="pb-4">
-      <div className="h-52 overflow-hidden rounded-2xl border border-ink/15 bg-night p-4 text-ink">
+      <div className="h-52 overflow-hidden rounded-2xl border border-ink/15 bg-night p-4 text-ink max-md:border-ink/30 max-md:bg-[#1d2027]">
         <p className="mb-3 flex items-center gap-2 border-b border-ink/8 pb-2 text-[11px] font-medium text-ink/55">
           <Icon size={14} strokeWidth={1.8} className="text-mint-deep" />
           {label}
@@ -240,8 +240,8 @@ export default function CourseWall() {
         })}
       </div>
       {/* calm patch behind the text, soft edge at the top, depth towards the cards */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_130%_40%_at_50%_40%,var(--color-bg)_35%,color-mix(in_srgb,var(--color-bg)_80%,transparent)_65%,transparent_100%)] md:bg-[radial-gradient(ellipse_54%_38%_at_50%_40%,var(--color-bg)_35%,color-mix(in_srgb,var(--color-bg)_80%,transparent)_65%,transparent_100%)]" />
-      <div className="absolute inset-0 bg-linear-to-b from-bg/70 via-transparent via-30% to-bg/50" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_130%_32%_at_50%_53%,var(--color-bg)_45%,color-mix(in_srgb,var(--color-bg)_78%,transparent)_70%,transparent_100%)] md:bg-[radial-gradient(ellipse_54%_38%_at_50%_40%,var(--color-bg)_35%,color-mix(in_srgb,var(--color-bg)_80%,transparent)_65%,transparent_100%)]" />
+      <div className="absolute inset-0 bg-linear-to-b from-bg/70 via-transparent via-30% to-bg/50 max-md:from-bg/55 max-md:via-12% max-md:to-bg/20" />
     </div>
   )
 }
