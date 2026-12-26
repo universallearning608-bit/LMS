@@ -197,7 +197,7 @@ export default function Intelligence() {
 
           {/* centre hub, with the two actions under it */}
           <div className="relative z-10 mt-10 flex flex-col items-center lg:absolute lg:top-[33.2em] lg:left-1/2 lg:mt-0 lg:-translate-x-1/2">
-            <div className="rounded-full border border-white/30 p-[1.6em]">
+            <div className="rounded-full border border-white/30 p-[1.6em] max-sm:hidden">
               <div className="relative grid size-[15em] place-items-center overflow-hidden rounded-full border border-mint/35 bg-[radial-gradient(120%_105%_at_50%_8%,#8ff0cb_0%,#2f9a75_24%,#14503f_52%,#0a2b23_78%,#1d6a52_100%)] shadow-[0_0_2em_-0.2em_rgb(111_240_189/0.45),0_0_7em_0_rgb(79_195_154/0.35),inset_0_0.15em_0.3em_rgb(255_255_255/0.55),inset_0_-1.2em_2.4em_-0.8em_rgb(143_240_203/0.55),inset_0_0_2.6em_rgb(3_20_15/0.45)]">
                 <span aria-hidden className="absolute inset-x-[16%] top-[4%] h-[36%] rounded-full bg-linear-to-b from-white/30 to-transparent blur-[0.4em]" />
                 <span className="relative text-[max(14px,1.5em)] font-medium [text-shadow:0_0_0.6em_var(--color-bg)]">At a glance</span>

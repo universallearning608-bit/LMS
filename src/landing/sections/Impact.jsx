@@ -16,13 +16,13 @@ const Cell = ({ step, gap, className = '', style }) => (
 )
 const count = (n) => Array.from({ length: n }, (_, i) => i)
 
-const tag = 'text-center text-[11px] font-medium text-night/60'
+const tag = 'text-center text-[11px] font-medium text-night/60 max-sm:text-[10px] max-[22rem]:text-[9px]'
 
 /* One small picture per card, each explaining its number */
 const CHARTS = {
   // who signs in
   roles: () => (
-    <div className="grid h-full grid-cols-3 content-end gap-2">
+    <div className="grid h-full grid-cols-3 content-end gap-2 max-sm:gap-1">
       {['Students', 'Teachers', 'Admins'].map((role, i) => (
         <span key={role} className="flex flex-col gap-1.5">
           <Cell step={i} gap={600} className="h-7" />
@@ -33,10 +33,10 @@ const CHARTS = {
   ),
   // the daily work covered
   modules: () => (
-    <div className="grid h-full grid-cols-4 content-end gap-1.5">
+    <div className="grid h-full grid-cols-4 content-end gap-1.5 max-sm:grid-cols-2 max-sm:gap-y-2">
       {['Courses', 'Classes', 'Attendance', 'Results'].map((name, i) => (
-        <span key={name} className="flex flex-col gap-1.5">
-          <Cell step={i} gap={450} className="h-7" />
+        <span key={name} className="flex flex-col gap-1.5 max-sm:gap-1">
+          <Cell step={i} gap={450} className="h-7 max-sm:h-2.5" />
           <span className={tag}>{name}</span>
         </span>
       ))}
@@ -61,7 +61,7 @@ const CHARTS = {
 
 // rounded card with the top right corner folded away
 const SHAPE =
-  '[clip-path:polygon(0_0,calc(100%-96px)_0,calc(100%-84px)_3px,calc(100%-75px)_10px,calc(100%-8px)_83px,calc(100%-2px)_92px,100%_104px,100%_100%,0_100%)]'
+  '[clip-path:polygon(0_0,calc(100%-96px)_0,calc(100%-84px)_3px,calc(100%-75px)_10px,calc(100%-8px)_83px,calc(100%-2px)_92px,100%_104px,100%_100%,0_100%)] max-sm:[clip-path:polygon(0_0,calc(100%-56px)_0,calc(100%-49px)_2px,calc(100%-44px)_6px,calc(100%-5px)_48px,calc(100%-1px)_53px,100%_60px,100%_100%,0_100%)]'
 const HOVER = 'group-hover:from-mint-deep group-hover:via-mint group-hover:to-aqua'
 
 function Card({ icon: Icon, prefix, value, suffix, title, who, chart, featured }) {
@@ -69,14 +69,14 @@ function Card({ icon: Icon, prefix, value, suffix, title, who, chart, featured }
   return (
     <div className="group h-full transition-transform duration-300 will-change-transform [filter:drop-shadow(0_14px_24px_rgb(21_22_26/0.08))] hover:-translate-y-1.5">
       <article
-        className={`flex h-full min-h-[24rem] flex-col rounded-3xl p-6 ${SHAPE} ${featured ? 'bg-[radial-gradient(90%_70%_at_100%_70%,color-mix(in_srgb,var(--color-mint)_22%,white),white)]' : 'bg-white'}`}
+        className={`flex h-full min-h-[24rem] flex-col rounded-3xl p-6 max-sm:min-h-[17rem] max-sm:rounded-2xl max-sm:p-3.5 max-[22rem]:px-2.5 ${SHAPE} ${featured ? 'bg-[radial-gradient(90%_70%_at_100%_70%,color-mix(in_srgb,var(--color-mint)_22%,white),white)]' : 'bg-white'}`}
       >
-        <Icon size={40} strokeWidth={1.5} className="shrink-0 text-mint-deep" aria-hidden />
-        <div aria-hidden className="mt-5 h-14 shrink-0">
+        <Icon size={40} strokeWidth={1.5} className="shrink-0 text-mint-deep max-sm:size-7" aria-hidden />
+        <div aria-hidden className="mt-5 h-14 shrink-0 max-sm:mt-4">
           <Chart />
         </div>
         <p
-          className={`mt-auto bg-linear-to-br bg-clip-text pt-6 pb-5 text-[6.5rem] leading-[0.85] font-extrabold tracking-[-0.05em] text-transparent ${
+          className={`mt-auto bg-linear-to-br bg-clip-text pt-6 pb-5 text-[6.5rem] leading-[0.85] font-extrabold tracking-[-0.05em] text-transparent max-sm:pt-4 max-sm:pb-3 max-sm:text-[4rem] ${
             featured ? 'from-mint-deep via-mint to-aqua' : `from-night/10 via-night/10 to-night/10 ${HOVER}`
           }`}
         >
@@ -84,8 +84,8 @@ function Card({ icon: Icon, prefix, value, suffix, title, who, chart, featured }
           {value}
           <span className="text-[0.65em]">{suffix}</span>
         </p>
-        <h3 className="max-w-[14ch] text-2xl leading-tight font-semibold tracking-tight">{title}</h3>
-        <p className="mt-2 max-w-[28ch] text-[15px] leading-snug font-medium text-night/55">{who}</p>
+        <h3 className="max-w-[14ch] text-2xl leading-tight font-semibold tracking-tight max-sm:text-base">{title}</h3>
+        <p className="mt-2 max-w-[28ch] text-[15px] leading-snug font-medium text-night/55 max-sm:text-xs">{who}</p>
       </article>
     </div>
   )
@@ -109,7 +109,7 @@ export default function Impact() {
           </h2>
         </div>
 
-        <ul className="relative mx-auto mt-12 grid max-w-2xl gap-5 sm:grid-cols-2 xl:mt-8 xl:block xl:h-[734px] xl:max-w-[74rem] [zoom:0.8]">
+        <ul className="relative mx-auto mt-12 grid max-w-2xl grid-cols-2 gap-5 max-sm:gap-2.5 max-sm:![zoom:1] xl:mt-8 xl:block xl:h-[734px] xl:max-w-[74rem] [zoom:0.8]">
           {RESULTS.map((result, i) => (
             <m.li
               key={result.title}
