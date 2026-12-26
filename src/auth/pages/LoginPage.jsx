@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, GraduationCap, Presentation, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import CourseWall from '../../landing/CourseWall'
 import Logo from '../../landing/Logo'
@@ -24,6 +24,13 @@ function Crest({ college }) {
     </span>
   )
 }
+
+/* demo shortcuts to each dashboard, to be removed when real sign-in sends people there by role */
+const demoLogins = [
+  { label: 'Student', href: '/student', icon: GraduationCap },
+  { label: 'Faculty', href: '/teacher', icon: Presentation },
+  { label: 'Admin', href: '/admin', icon: ShieldCheck },
+]
 
 export default function LoginPage({ college }) {
   const [id, setId] = useState('')
@@ -144,6 +151,17 @@ export default function LoginPage({ college }) {
               </button>
               <p role="status" className="text-sm text-ink/70 not-empty:mt-4">{notice}</p>
             </form>
+
+            <div className="mt-5 border-t border-white/10 pt-4">
+              <p className="text-center text-sm text-ink/55">Demo logins</p>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {demoLogins.map(({ label, href, icon: Icon }) => (
+                  <a key={href} href={href} className={`glass glass-dark inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-medium ${ring}`}>
+                    <Icon size={16} aria-hidden /> {label}
+                  </a>
+                ))}
+              </div>
+            </div>
 
             <p className="mt-5 border-t border-white/10 pt-4 text-center text-sm text-ink/55">
               Can’t sign in? Contact your college’s IT help desk.

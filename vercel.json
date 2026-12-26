@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/login/:college*", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/login/:college*", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/:portal(student|teacher|admin)/:path*", "destination": "/index.html" }
+  ]
 }
