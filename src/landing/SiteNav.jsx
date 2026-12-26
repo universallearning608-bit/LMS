@@ -1,5 +1,5 @@
 import { AnimatePresence, m, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ArrowRight, LayoutGrid, Menu, X } from 'lucide-react'
+import { ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Button from '../components/ui/Button'
 import Logo from './Logo'
@@ -84,16 +84,8 @@ export default function SiteNav() {
   return (
     <>
       <header className="absolute inset-x-0 top-0 z-20 grid h-16 grid-cols-[1fr_auto_1fr] items-start px-4 sm:px-6">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          className="mt-2.5 inline-flex h-11 min-w-11 items-center justify-center gap-2 justify-self-start rounded-full lg:invisible bg-white text-sm font-semibold text-night transition duration-200 hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-mint sm:px-5"
-        >
-          <LayoutGrid size={16} className="fill-current" aria-hidden />
-          <span className="max-sm:sr-only">Menu</span>
-        </button>
+        {/* holds the left column so the name stays centred */}
+        <span />
 
         <Notch className="h-16" glow>
           <a href="#top" aria-label="Learnivora LMS, back to top" className="flex h-full items-center pb-1 text-night max-sm:text-ink">

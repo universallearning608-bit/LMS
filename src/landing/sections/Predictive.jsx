@@ -19,12 +19,12 @@ const line = 'from-transparent via-night/15 to-transparent'
 
 function Item({ icon: Icon, title, text, i }) {
   return (
-    <m.div {...reveal(i * 0.08)} className="px-6 py-10">
+    <m.div {...reveal(i * 0.08)} className="px-6 py-10 max-md:px-1.5 max-md:py-6">
       <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-linear-to-br from-mint to-mint-deep text-night shadow-[0_10px_22px_-10px_var(--color-mint-deep)]">
         <Icon size={24} strokeWidth={1.9} aria-hidden />
       </span>
-      <h3 className="mt-5 text-xl font-semibold tracking-tight">{title}</h3>
-      <p className="mx-auto mt-2 max-w-[20rem] text-sm leading-relaxed text-night/60">{text}</p>
+      <h3 className="mt-5 text-xl font-semibold tracking-tight text-balance max-md:mt-4 max-md:text-base max-md:leading-snug">{title}</h3>
+      <p className="mx-auto mt-2 max-w-[20rem] text-sm leading-relaxed text-night/60 max-md:text-[13px]">{text}</p>
     </m.div>
   )
 }
@@ -50,8 +50,9 @@ export default function Predictive() {
           </p>
         </m.div>
 
-        <div className="mx-auto mt-10 max-w-6xl">
-          <div className="grid md:grid-cols-3">
+        {/* phones: both rows join one two-column grid, the odd last card across the middle */}
+        <div className="mx-auto mt-10 max-w-6xl max-md:mt-6 max-md:grid max-md:grid-cols-2">
+          <div className="grid max-md:contents md:grid-cols-3">
             {top.map(([icon, title, text], i) => (
               <div key={title} className="relative">
                 <Item icon={icon} title={title} text={text} i={i} />
@@ -59,10 +60,10 @@ export default function Predictive() {
               </div>
             ))}
           </div>
-          <div className={`h-px bg-linear-to-r ${line}`} />
-          <div className="mx-auto grid max-w-3xl md:grid-cols-2">
+          <div className={`h-px bg-linear-to-r max-md:hidden ${line}`} />
+          <div className="mx-auto grid max-w-3xl max-md:contents md:grid-cols-2">
             {bottom.map(([icon, title, text], i) => (
-              <div key={title} className="relative">
+              <div key={title} className="relative max-md:last:col-span-2">
                 <Item icon={icon} title={title} text={text} i={i} />
                 {i === 0 && <span className={`absolute inset-y-0 right-0 w-px bg-linear-to-b max-md:hidden ${line}`} />}
               </div>

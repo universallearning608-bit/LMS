@@ -1,6 +1,6 @@
 import { m } from 'framer-motion'
-import { useRef, useState } from 'react'
 import SectionArt from '../SectionArt'
+import useAutoSwipe from '../useAutoSwipe'
 import { CourseOutline, GradesCard, MarkingCard, StudentRecord } from './CampusCards'
 import { Eyebrow, heading, reveal } from './Widgets'
 
@@ -34,27 +34,7 @@ function Copy({ tag, title, children }) {
 }
 
 export default function CoreFeatures() {
-  const track = useRef(null)
-  const [active, setActive] = useState(0)
-
-  // a card fades and shrinks a little as it leaves the centre
-  const onScroll = () => {
-    const { scrollLeft, clientWidth, children } = track.current
-    let nearest = 0
-    let best = Infinity
-    Array.from(children).forEach((el, i) => {
-      const off = Math.abs(el.offsetLeft + el.offsetWidth / 2 - scrollLeft - clientWidth / 2)
-      const away = Math.min(1, off / el.offsetWidth)
-      el.style.opacity = 1 - away * 0.85
-      el.style.transform = `scale(${1 - away * 0.06})`
-      if (off < best) [best, nearest] = [off, i]
-    })
-    setActive(nearest)
-  }
-  const show = (i) => {
-    const el = track.current.children[i]
-    track.current.scrollTo({ left: el.offsetLeft - (track.current.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' })
-  }
+  const swipe = useAutoSwipe(TITLES.length, { query: '(max-width: 767px)' })
 
   return (
     <section id="core-features" className="relative scroll-mt-20 overflow-hidden border-t border-night/8 bg-white px-5 py-24 text-center text-night sm:py-28">
@@ -68,8 +48,7 @@ export default function CoreFeatures() {
       </m.div>
 
       <div
-        ref={track}
-        onScroll={onScroll}
+        {...swipe.props}
         className="relative mx-auto mt-16 grid max-w-6xl gap-5 lg:grid-cols-[376fr_363fr_363fr] max-md:-mx-5 max-md:mt-10 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:px-5 max-md:pb-8 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
       >
         <div className={slide}>
@@ -110,8 +89,8 @@ export default function CoreFeatures() {
       </div>
       <div className="relative flex justify-center gap-1 md:hidden">
         {TITLES.map((name, i) => (
-          <button key={name} type="button" onClick={() => show(i)} aria-label={`Show ${name} card`} aria-current={active === i} className="grid h-6 min-w-6 place-items-center">
-            <span className={`h-2 rounded-full transition-all duration-300 ${active === i ? 'w-6 bg-mint-deep' : 'w-2 bg-night/20'}`} />
+          <button key={name} type="button" onClick={() => swipe.pick(i)} aria-label={`Show ${name} card`} aria-current={swipe.active === i} className="grid h-6 min-w-6 place-items-center">
+            <span className={`h-2 rounded-full transition-all duration-300 ${swipe.active === i ? 'w-6 bg-mint-deep' : 'w-2 bg-night/20'}`} />
           </button>
         ))}
       </div>

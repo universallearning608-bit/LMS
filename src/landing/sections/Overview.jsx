@@ -1,6 +1,7 @@
 import { m } from 'framer-motion'
 import { BadgeCheck, CalendarDays, ListChecks, Plus } from 'lucide-react'
 import SectionArt from '../SectionArt'
+import useAutoSwipe from '../useAutoSwipe'
 import { ApprovalsCard, QuizCard, TimetableCard } from './CampusCards'
 import { Eyebrow, heading, reveal } from './Widgets'
 
@@ -25,6 +26,8 @@ const glows = [
 ]
 
 export default function Overview() {
+  const swipe = useAutoSwipe(cards.length, { query: '(max-width: 639px)' })
+
   return (
     <section id="overview-more" className="relative scroll-mt-20 overflow-hidden bg-white px-5 py-24 text-night sm:py-28">
       {/* soft green light drifting behind the cards, visible as soon as the section is */}
@@ -43,17 +46,32 @@ export default function Overview() {
           </p>
         </m.div>
 
-        <div aria-hidden className="relative mx-auto w-full max-w-[43rem] max-sm:space-y-4 sm:aspect-[690/706]">
+        <div className="min-w-0">
+        <div
+          {...swipe.props}
+          aria-hidden
+          className="relative mx-auto w-full max-w-[43rem] sm:aspect-[690/706] max-sm:-mx-5 max-sm:flex max-sm:w-auto max-sm:snap-x max-sm:snap-mandatory max-sm:gap-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-14 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden"
+        >
           {cards.map(([Widget, left, top], i) => (
-            <m.div key={i} {...reveal(i * 0.12)} className="sm:absolute sm:top-(--y) sm:left-(--x) sm:w-[52.2%]" style={{ '--x': `${left}%`, '--y': `${top}%` }}>
-              <Widget />
-            </m.div>
+            <div key={i} className="sm:contents max-sm:flex max-sm:w-full max-sm:shrink-0 max-sm:snap-center max-sm:flex-col">
+              <m.div {...reveal(i * 0.12)} className="max-sm:flex-1 max-sm:!transform-none max-sm:!opacity-100 max-sm:*:h-full sm:absolute sm:top-(--y) sm:left-(--x) sm:w-[52.2%]" style={{ '--x': `${left}%`, '--y': `${top}%` }}>
+                <Widget />
+              </m.div>
+            </div>
           ))}
           {tiles.map(([Icon, left, top], i) => (
             <m.span key={i} {...reveal(0.2 + i * 0.08)} className="absolute grid aspect-square w-[10.2%] place-items-center rounded-[22%] bg-linear-to-b from-night to-bg text-ink shadow-[0_18px_30px_-16px_rgb(21_22_26/0.6)] ring-1 ring-night/10 max-sm:hidden" style={{ left: `${left}%`, top: `${top}%` }}>
               <Icon className="size-[48%] text-mint" strokeWidth={2} />
             </m.span>
           ))}
+        </div>
+        <div className="relative -mt-8 flex justify-center gap-1 sm:hidden">
+          {cards.map((_, i) => (
+            <button key={i} type="button" onClick={() => swipe.pick(i)} aria-label={`Show card ${i + 1}`} aria-current={swipe.active === i} className="grid h-6 min-w-6 place-items-center">
+              <span className={`h-2 rounded-full transition-all duration-300 ${swipe.active === i ? 'w-6 bg-mint-deep' : 'w-2 bg-night/20'}`} />
+            </button>
+          ))}
+        </div>
         </div>
       </div>
     </section>

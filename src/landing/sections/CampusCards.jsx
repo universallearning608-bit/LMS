@@ -107,12 +107,12 @@ const units = [
 
 export function CourseOutline() {
   return (
-    <div aria-hidden className="m-5 mt-auto rounded-2xl bg-bg p-4">
+    <div aria-hidden className="m-5 mt-auto rounded-2xl bg-bg p-4 max-md:mt-0 max-md:p-3">
       <p className="text-sm font-medium">Data Structures</p>
       <p className="text-xs text-ink/45">5 units, 3 published</p>
-      <ol className="mt-4 space-y-2">
+      <ol className="mt-4 space-y-2 max-md:mt-2.5 max-md:space-y-1.5">
         {units.map(([name, contents, state], i) => (
-          <li key={name} className="flex items-center gap-3 rounded-xl bg-ink/5 p-3">
+          <li key={name} className="flex items-center gap-3 rounded-xl bg-ink/5 p-3 max-md:px-2.5 max-md:py-1.5 max-md:nth-[n+4]:hidden">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-mint/12 text-mint">
               {state === 'Draft' ? <FileText size={15} /> : <PlayCircle size={15} />}
             </span>
@@ -124,6 +124,8 @@ export function CourseOutline() {
           </li>
         ))}
       </ol>
+      {/* phones show the first three units, to keep the card short */}
+      <p className="mt-2 text-center text-[11px] text-ink/45 md:hidden">+ {units.length - 3} units in draft</p>
     </div>
   )
 }

@@ -159,8 +159,8 @@ const enter = (delay, y = 30) => ({
 
 export default function Intelligence() {
   return (
-    <section id="intelligence" className="-mt-10 scroll-mt-20 bg-white px-3 pt-[3.25rem] text-center sm:px-6">
-      <div className="mx-auto max-w-[1380px] [container-type:inline-size]">
+    <section id="intelligence" className="-mt-10 max-sm:pt-10 scroll-mt-20 bg-white px-3 pt-[3.25rem] text-center sm:px-6">
+      <div className="mx-auto max-w-[1380px] [container-type:inline-size] max-sm:hidden">
         {/* font-size is 1/138 of the stage width, so every em below scales with the design */}
         <div className="relative overflow-hidden rounded-[32px] bg-[linear-gradient(180deg,#080d0d_0%,#0a1614_45%,#0b1b17_100%)] px-5 pt-16 pb-10 text-[min(10px,2.3vw)] lg:aspect-[1380/890] lg:p-0 lg:text-[0.7246cqw]">
           <Aurora />
@@ -234,7 +234,7 @@ export default function Intelligence() {
           ))}
         </ul>
         <p className="mx-auto mt-12 max-w-lg text-sm leading-relaxed text-night/60 text-balance">
-          One platform for the daily work of schools, colleges and universities. Screens above show sample data.
+          One platform for the daily work of schools, colleges and universities.<span className="max-sm:hidden"> Screens above show sample data.</span>
         </p>
       </div>
     </section>
