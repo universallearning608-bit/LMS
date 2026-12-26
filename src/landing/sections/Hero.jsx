@@ -50,12 +50,16 @@ export default function Hero() {
             <div className="relative mb-5">
               <HeroPanels />
             </div>
-            <Notch edge="bottom" className="relative mx-auto h-14 w-[calc(100%-4rem)] max-w-5xl sm:h-[4.5rem] sm:w-[calc(100%-2rem)] lg:w-[calc(100%-18rem)]">
+            <Notch edge="bottom" className="relative mx-auto h-[4.5rem] w-[calc(100%-2rem)] max-w-5xl max-sm:hidden lg:w-[calc(100%-18rem)]">
               <TrustedBy />
             </Notch>
           </div>
         </div>
-        <p className="flex min-h-14 items-center justify-center px-4 pt-2 text-center text-sm text-night/60">
+        {/* phones have no tab: the names scroll on the page just under the frame */}
+        <div className="h-20 sm:hidden">
+          <TrustedBy />
+        </div>
+        <p className="flex min-h-14 items-center justify-center px-4 pt-2 text-center text-sm text-night/60 max-sm:pt-0">
           Built for schools, colleges and universities. Names shown are samples.
         </p>
       </div>
