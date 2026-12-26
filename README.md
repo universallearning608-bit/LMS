@@ -23,7 +23,8 @@ Needs Node 20.19+ or 22.12+.
   parent reports, multi-factor admin sign-in, the audit log and server-marked quizzes.
 - Status colours in `index.css` are placeholders until design.md finalises them.
 - The hero card and dashboard figures are sample data.
-- `/login` has no page in this standalone project.
+- `/login` and `/login/shibhi` show a demo sign-in page. It is not connected to any server.
+  Colleges are listed in `src/auth/colleges.js`; confirm the colour, logo and email domain there.
 - Add a privacy notice before collecting demo requests.
 
 ## Demo form
