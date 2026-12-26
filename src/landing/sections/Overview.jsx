@@ -43,8 +43,8 @@ export default function Overview() {
           </p>
         </m.div>
 
-        {/* phones: timetable and approvals side by side, the quiz across the row under them */}
-        <div aria-hidden className="relative mx-auto w-full max-w-[43rem] sm:aspect-[690/706] max-sm:grid max-sm:grid-cols-2 max-sm:gap-3">
+        {/* phones: timetable and approvals side by side, the quiz across the row under them. The theme colours are swapped here so the cards read as light app panels */}
+        <div aria-hidden className="relative mx-auto w-full max-w-[43rem] sm:aspect-[690/706] max-sm:grid max-sm:grid-cols-2 max-sm:gap-3 max-sm:[--color-bg:#fff] max-sm:[--color-ink:#15161a] max-sm:[--color-mint:#1f7a5a] max-sm:[&_.card-face]:border-night/12 max-sm:[&_.card-face]:shadow-[0_12px_28px_-22px_rgb(21_22_26/0.45)]">
           {cards.map(([Widget, left, top], i) => (
             <m.div key={i} {...reveal(i * 0.12)} className="max-sm:last-of-type:col-span-2 sm:absolute sm:top-(--y) sm:left-(--x) sm:w-[52.2%]" style={{ '--x': `${left}%`, '--y': `${top}%` }}>
               <Widget />

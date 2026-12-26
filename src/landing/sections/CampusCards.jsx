@@ -28,12 +28,12 @@ export function TimetableCard() {
   return (
     <Card className={half}>
       <Head note="CSE, Semester 5" noteClass="max-sm:hidden">Today's timetable</Head>
-      <ul className="mt-[1em] space-y-[0.45em]">
+      <ul className="mt-[1em] space-y-[0.45em] max-sm:mt-[0.6em] max-sm:space-y-0">
         {periods.map(([time, subject, place, state]) => (
-          <li key={time} className={`${row} py-[0.4em] max-sm:gap-[0.7em] max-sm:px-[0.7em] max-sm:py-[0.75em] ${state === 'Now' ? 'ring-1 ring-mint/50' : ''}`}>
-            <span className="w-[3.6em] shrink-0 text-[1.1em] text-ink/60 tabular-nums max-sm:w-[2.8em] max-sm:text-[0.95em]">{time}</span>
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[1.2em] max-sm:whitespace-normal">{subject}</span>
+          <li key={time} className={`${row} py-[0.4em] max-sm:flex-col max-sm:items-start max-sm:gap-[0.1em] max-sm:rounded-none max-sm:border-t max-sm:border-ink/10 max-sm:bg-transparent max-sm:px-0 max-sm:py-[0.6em] ${state === 'Now' ? 'ring-1 ring-mint/50 max-sm:border-l-2 max-sm:border-l-mint max-sm:pl-[0.6em] max-sm:ring-0' : ''}`}>
+            <span className="w-[3.6em] shrink-0 text-[1.1em] text-ink/60 tabular-nums max-sm:w-auto max-sm:text-[0.9em]">{time}{state === 'Now' && <span className="font-semibold text-mint sm:hidden"> · Now</span>}</span>
+            <span className="min-w-0 flex-1 leading-tight max-sm:flex-none">
+              <span className="block truncate text-[1.2em] max-sm:text-[1.1em] max-sm:font-medium max-sm:whitespace-normal">{subject}</span>
               <span className="block truncate text-[0.95em] text-ink/45 max-sm:hidden">{place}</span>
             </span>
             <span className={`${pill} max-sm:hidden ${state === 'Now' ? 'bg-mint text-night' : 'bg-ink/8 text-ink/60'}`}>{state}</span>
@@ -54,15 +54,15 @@ export function ApprovalsCard() {
   return (
     <Card className={half}>
       <Head note="3 waiting" noteClass="max-sm:hidden">Approvals</Head>
-      <ul className="mt-[1.3em] space-y-[0.7em]">
+      <ul className="mt-[1.3em] space-y-[0.7em] max-sm:mt-[0.6em] max-sm:space-y-0">
         {requests.map(([what, who], i) => (
-          <li key={what} className={`${row} py-[1.05em] max-sm:flex-col max-sm:items-start max-sm:gap-[0.5em] max-sm:px-[0.8em] max-sm:py-[0.75em]`}>
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[1.25em] max-sm:whitespace-normal max-sm:text-[1.15em]">{what}</span>
+          <li key={what} className={`${row} py-[1.05em] max-sm:flex-col max-sm:items-start max-sm:gap-[0.5em] max-sm:rounded-none max-sm:border-t max-sm:border-ink/10 max-sm:bg-transparent max-sm:px-0 max-sm:py-[0.85em]`}>
+            <span className="min-w-0 flex-1 leading-tight max-sm:flex-none">
+              <span className="block truncate text-[1.25em] max-sm:font-medium max-sm:whitespace-normal max-sm:text-[1.1em]">{what}</span>
               <span className="mt-[0.2em] block text-[0.95em] text-ink/45 max-sm:hidden">{who}</span>
             </span>
             {i === 0 ? (
-              <span className={`${pill} flex items-center gap-[0.4em] bg-mint/15 text-mint`}><Check className="size-[1.1em]" />Approved</span>
+              <span className={`${pill} flex items-center gap-[0.4em] bg-mint/15 text-mint max-sm:bg-transparent max-sm:px-0`}><Check className="size-[1.1em]" />Approved</span>
             ) : (
               <span className={`${pill} border border-ink/20`}>Review</span>
             )}
@@ -82,10 +82,10 @@ export function QuizCard() {
     <Card>
       <Head note="Auto marked">Unit 3 quiz</Head>
       <p className="mt-[0.4em] text-[1.05em] text-ink/50">Computer Networks, 54 of 60 attempted</p>
-      <div className="mt-[1.4em] flex h-[9.5em] items-end gap-[0.7em]">
+      <div className="mt-[1.4em] flex h-[9.5em] items-end gap-[0.7em] max-sm:gap-[1.3em] max-sm:border-b max-sm:border-ink/10">
         {questions.map((right, i) => (
           <div key={i} className="flex h-full flex-1 flex-col justify-end gap-[0.4em]">
-            <span className={`rounded-t-[0.4em] ${right < 50 ? 'bg-warning' : 'bg-mint'}`} style={{ height: `${right}%` }} />
+            <span className={`rounded-t-[0.4em] ${right < 50 ? 'bg-warning' : 'bg-mint max-sm:bg-mint/80'}`} style={{ height: `${right}%` }} />
             <span className="text-center text-[0.85em] text-ink/45">Q{i + 1}</span>
           </div>
         ))}

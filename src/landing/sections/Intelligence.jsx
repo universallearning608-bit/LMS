@@ -225,12 +225,10 @@ export default function Intelligence() {
       </div>
 
       <div className="mx-auto max-w-4xl px-4 py-20 max-sm:py-12">
-        <ul aria-label="What the platform handles" className="grid grid-cols-2 gap-x-6 gap-y-10 max-sm:gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+        <ul aria-label="What the platform handles" className="grid grid-cols-2 gap-x-6 gap-y-10 max-sm:gap-0 max-sm:border-t max-sm:border-night/10 sm:grid-cols-3 md:grid-cols-5">
           {capabilities.map(([name, Icon]) => (
-            <li key={name} className="flex items-center justify-center gap-2 text-base font-semibold tracking-tight whitespace-nowrap text-night/80 transition-colors hover:text-mint-deep sm:text-lg max-sm:justify-start max-sm:rounded-2xl max-sm:border max-sm:border-mint-deep/25 max-sm:bg-linear-to-br max-sm:from-white max-sm:to-mint/15 max-sm:p-2.5 max-sm:text-[14px] max-sm:leading-tight max-sm:whitespace-normal max-sm:text-left max-sm:text-night max-sm:max-[359px]:gap-1.5 max-sm:max-[359px]:p-2 max-sm:max-[359px]:text-[12px] max-sm:shadow-[0_10px_24px_-18px_rgb(15_16_20/0.45)]">
-              <span className="shrink-0 max-sm:grid max-sm:size-10 max-sm:place-items-center max-sm:rounded-xl max-sm:bg-night max-sm:text-mint max-sm:max-[359px]:size-8">
-                <Icon size={22} strokeWidth={2.2} className="max-sm:size-5" aria-hidden />
-              </span>
+            <li key={name} className="flex items-center justify-center gap-2 text-base font-semibold tracking-tight whitespace-nowrap text-night/80 transition-colors hover:text-mint-deep sm:text-lg max-sm:min-h-14 max-sm:justify-start max-sm:gap-3 max-sm:border-b max-sm:border-night/10 max-sm:py-3 max-sm:text-[15px] max-sm:font-medium max-sm:leading-snug max-sm:whitespace-normal max-sm:text-left max-sm:odd:border-r max-sm:odd:pr-2 max-sm:even:pl-4 max-[359px]:max-sm:gap-2 max-[359px]:max-sm:text-[13px] max-[359px]:max-sm:even:pl-2.5">
+              <Icon size={22} strokeWidth={2.2} className="shrink-0 max-sm:size-5 max-sm:stroke-[1.75] max-sm:text-mint-deep" aria-hidden />
               {name}
             </li>
           ))}

@@ -1,5 +1,5 @@
 import { m } from 'framer-motion'
-import { BookOpen, ClipboardCheck, Video } from 'lucide-react'
+import { BookOpen, Check, ClipboardCheck, Play, Video } from 'lucide-react'
 import useAutoSwipe from '../useAutoSwipe'
 
 /* The three things a student does most: attend a class, get work marked, follow a course. Names and figures are samples. */
@@ -60,14 +60,27 @@ export default function HeroPanels() {
 
       <article className={`${card} ${slide} h-52 md:mt-8 max-md:h-60 max-sm:h-46 max-sm:p-3.5`}>
         <Head Icon={BookOpen} title="My course" note="Data Structures" />
-        <p className="mt-4 flex items-baseline gap-2">
+        <p className="mt-4 flex items-baseline gap-2 max-sm:mt-3">
           <span className="text-3xl font-semibold tracking-tight tabular-nums">72%</span>
           <span className={`text-sm ${faint}`}>8 of 11 lessons</span>
         </p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-night/8 max-sm:bg-white/12">
+        <div className="mt-3 h-2 shrink-0 overflow-hidden rounded-full bg-night/8 max-sm:mt-2 max-sm:h-1.5 max-sm:bg-white/12">
           <div className="h-full w-[72%] rounded-full bg-mint-deep" />
         </div>
-        <p className={`mt-auto text-xs ${faint}`}>Next lesson: Trees and traversal</p>
+        <p className={`mt-auto text-xs ${faint} max-sm:hidden`}>Next lesson: Trees and traversal</p>
+        {/* phones: the card has room, so show where the student is in the course */}
+        <ul className="mt-auto text-xs sm:hidden">
+          <li className="flex h-7 items-center gap-2">
+            <Check size={14} className="shrink-0 text-mint" aria-hidden />
+            <span className="truncate text-ink/60">Queues and stacks</span>
+            <span className="ml-auto shrink-0 text-ink/45">Done</span>
+          </li>
+          <li className="flex h-7 items-center gap-2">
+            <Play size={14} className="shrink-0 text-mint" aria-hidden />
+            <span className="truncate font-semibold">Trees and traversal</span>
+            <span className="ml-auto shrink-0 rounded-lg border border-mint/30 bg-mint/10 px-3 py-1.5 font-semibold text-mint">Resume</span>
+          </li>
+        </ul>
       </article>
       </div>
       <div className="mt-2 flex justify-center gap-1 md:hidden">
