@@ -50,7 +50,7 @@ export default function Hero() {
             <div className="relative mb-5">
               <HeroPanels />
             </div>
-            <Notch edge="bottom" className="relative mx-auto h-16 w-[calc(100%-2rem)] max-w-5xl sm:h-[4.5rem] lg:w-[calc(100%-18rem)]">
+            <Notch edge="bottom" className="relative mx-auto h-14 w-[calc(100%-4rem)] max-w-5xl sm:h-[4.5rem] sm:w-[calc(100%-2rem)] lg:w-[calc(100%-18rem)]">
               <TrustedBy />
             </Notch>
           </div>

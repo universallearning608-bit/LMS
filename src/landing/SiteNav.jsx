@@ -95,7 +95,7 @@ export default function SiteNav() {
           <span className="max-sm:sr-only">Menu</span>
         </button>
 
-        <Notch className="h-16" glow>
+        <Notch className="h-12 sm:h-16" glow>
           <a href="#top" aria-label="Learnivora LMS, back to top" className="flex h-full items-center pb-1 text-night">
             <span className="text-sm font-semibold tracking-[0.28em] whitespace-nowrap uppercase max-md:text-xs max-md:tracking-[0.18em] max-[23rem]:text-[10px] max-[23rem]:tracking-[0.06em]">Learnivora<span className="max-[23rem]:sr-only"> LMS</span></span>
           </a>

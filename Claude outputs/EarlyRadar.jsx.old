@@ -1,0 +1,166 @@
+import { useEffect, useRef, useState } from 'react'
+import { m, useInView, useReducedMotion } from 'framer-motion'
+import LogoMark from '../LogoMark'
+
+/*
+ * A working picture of early action: each contact is a class that needs attention.
+ * The wedge it sits in says what kind of signal it is, the ring says how soon to act.
+ * All classes and figures are sample data.
+ */
+const CX = 400
+const CY = 400
+const RINGS = [
+  [150, 'Today'],
+  [260, 'This week'],
+  [370, 'Watch'],
+]
+const SECTORS = [['Attendance', 150], ['Coursework', 90], ['Results', 30]]
+const URGENCY = { Today: '#c58a2c', 'This week': '#2e8c6c', Watch: '#4a94a0' }
+
+/* angle: degrees anticlockwise from the right. r: distance from the centre */
+const SIGNALS = [
+  { who: 'Class XI-B', kind: 'Attendance', when: 'Today', angle: 157, r: 112, what: 'Attendance fell from 91% to 78% in three weeks.', next: 'Class teacher follows up with the absent students.' },
+  { who: 'Class X-A', kind: 'Attendance', when: 'This week', angle: 132, r: 222, what: 'Six students are below 75% attendance this term.', next: 'Send an attendance report to their parents.' },
+  { who: 'Maths X', kind: 'Coursework', when: 'Today', angle: 101, r: 120, what: '12 assignments are past their due date.', next: 'Remind the students who have not submitted.' },
+  { who: 'Physics XI', kind: 'Coursework', when: 'Watch', angle: 74, r: 325, what: 'Submissions have slowed over the last two weeks.', next: 'Check again at the next department meeting.' },
+  { who: 'Chemistry XI', kind: 'Results', when: 'This week', angle: 34, r: 218, what: 'The average quiz score on chemical bonding is 47%.', next: 'Plan a revision session before the unit test.' },
+]
+
+const at = (angle, r) => [CX + r * Math.cos((angle * Math.PI) / 180), CY - r * Math.sin((angle * Math.PI) / 180)]
+const arc = (r, from, to) => `M${at(from, r)}A${r} ${r} 0 0 1 ${at(to, r)}`
+
+/* turns a part of the drawing about the centre of the radar */
+const turn = (degrees) => ({ transform: `rotate(${degrees}deg)`, transformOrigin: `${CX}px ${CY}px`, transition: 'transform 0.8s var(--ease-out)' })
+
+export default function EarlyRadar() {
+  const ref = useRef(null)
+  const inView = useInView(ref, { amount: 0.3 })
+  const reduced = useReducedMotion()
+  const [active, setActive] = useState(0)
+  const [held, setHeld] = useState(false)
+  const signal = SIGNALS[active]
+
+  // steps through the signals until someone takes over
+  useEffect(() => {
+    if (held || reduced || !inView) return
+    const timer = setInterval(() => setActive((i) => (i + 1) % SIGNALS.length), 3800)
+    return () => clearInterval(timer)
+  }, [held, reduced, inView])
+
+  const hold = {
+    onPointerEnter: () => setHeld(true),
+    onPointerLeave: () => setHeld(false),
+    onFocus: () => setHeld(true),
+    onBlur: () => setHeld(false),
+  }
+
+  return (
+    <div ref={ref} {...hold} className="mx-auto grid max-w-6xl gap-4 text-left md:grid-cols-2 xl:grid-cols-[15rem_1fr_15rem] xl:items-end xl:gap-8">
+      <div className="max-md:order-2">
+        <p className="mb-2 flex items-baseline justify-between px-1 text-sm font-semibold">
+          Needs attention<span className="text-xs font-normal text-night/45">Sample data</span>
+        </p>
+        <ul className="overflow-hidden rounded-2xl border border-night/8 bg-white">
+          {SIGNALS.map(({ who, kind, when }, i) => (
+            <li key={who} className="border-b border-night/6 last:border-0">
+              <button
+                type="button"
+                onClick={() => setActive(i)}
+                onPointerEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                aria-pressed={active === i}
+                className={`flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors focus-visible:-outline-offset-2 focus-visible:outline-mint-deep ${active === i ? 'bg-night text-ink' : 'hover:bg-night/4'}`}
+              >
+                <span className="size-2 shrink-0 rounded-full" style={{ background: URGENCY[when] }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{who}</span>
+                  <span className={`block text-xs ${active === i ? 'text-ink/55' : 'text-night/50'}`}>{kind}</span>
+                </span>
+                <span className={`text-xs whitespace-nowrap ${active === i ? 'text-ink/70' : 'text-night/55'}`}>{when}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="max-xl:order-first md:max-xl:col-span-2">
+        <svg aria-hidden viewBox="-52 -24 904 460" className="mx-auto w-full max-w-[48rem]" fill="none">
+          <defs>
+            <radialGradient id="radar-face" cx={CX} cy={CY} r="370" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#4fc39a" stopOpacity="0.16" />
+              <stop offset="1" stopColor="#4fc39a" stopOpacity="0.03" />
+            </radialGradient>
+          </defs>
+          <path d={`${arc(370, 180, 0)}Z`} fill="url(#radar-face)" />
+
+          {/* the wedge being read */}
+          <path d={`M${CX} ${CY}L${at(120, 370)}A370 370 0 0 1 ${at(60, 370)}Z`} fill="#4fc39a" fillOpacity="0.09" style={turn({ Attendance: -60, Coursework: 0, Results: 60 }[signal.kind])} />
+
+          {/* degree ticks round the rim */}
+          {Array.from({ length: 61 }, (_, i) => (
+            <path key={i} d={`M${at(i * 3, 370)}L${at(i * 3, i % 5 ? 376 : 382)}`} stroke="#15161a" strokeOpacity={i % 5 ? 0.14 : 0.3} />
+          ))}
+          {RINGS.map(([r]) => <path key={r} d={arc(r, 180, 0)} stroke="#2e8c6c" strokeOpacity="0.28" />)}
+          {[120, 60].map((angle) => <path key={angle} d={`M${at(angle, 58)}L${at(angle, 370)}`} stroke="#2e8c6c" strokeOpacity="0.28" strokeDasharray="3 5" />)}
+          <path d={`M${CX - 390} ${CY}H${CX + 390}`} stroke="#15161a" strokeOpacity="0.18" />
+
+          {SECTORS.map(([name, angle]) => {
+            const [x, y] = at(angle, 396)
+            return (
+              <text key={name} x={x} y={y} textAnchor={angle > 90 ? 'end' : angle < 90 ? 'start' : 'middle'} className={`text-[15px] font-semibold max-sm:hidden ${signal.kind === name ? 'fill-night' : 'fill-night/40'}`}>
+                {name}
+              </text>
+            )
+          })}
+          {RINGS.map(([r, label]) => (
+            <text key={label} x={CX + r - 8} y={CY + 22} textAnchor="end" className="fill-night/50 text-[13px] max-sm:text-[20px]">{label}</text>
+          ))}
+
+          {/* the pointer swings to whichever signal is selected */}
+          <g style={turn(-signal.angle)}>
+            <path d={`M${CX + 36} ${CY}H${CX + signal.r}`} stroke="#15161a" strokeWidth="1.5" />
+          </g>
+
+          {SIGNALS.map(({ who, angle, r, when }, i) => {
+            const [x, y] = at(angle, r)
+            const on = active === i
+            const colour = URGENCY[when]
+            return (
+              <g key={who} onClick={() => setActive(i)} onPointerEnter={() => setActive(i)} className="cursor-pointer">
+                <circle cx={x} cy={y} r="24" fill="transparent" />
+                {on && !reduced && (
+                  <circle cx={x} cy={y} r="9" stroke={colour} strokeWidth="1.5">
+                    <animate attributeName="r" values="9;26" dur="1.8s" repeatCount="indefinite" />
+                    <animate attributeName="stroke-opacity" values="0.8;0" dur="1.8s" repeatCount="indefinite" />
+                  </circle>
+                )}
+                <circle cx={x} cy={y} r={on ? 9 : 6.5} fill={colour} stroke="white" strokeWidth="2.5" />
+                <text x={x} y={y - 17} textAnchor="middle" stroke="white" strokeWidth="4" paintOrder="stroke" className={`text-[14px] max-sm:hidden ${on ? 'fill-night font-semibold' : 'fill-night/60'}`}>
+                  {who}
+                </text>
+              </g>
+            )
+          })}
+
+          <circle cx={CX} cy={CY} r="34" fill="#15161a" />
+          <svg x={CX - 17} y={CY - 17} width="34" height="34">
+            <LogoMark className="text-mint" />
+          </svg>
+        </svg>
+      </div>
+
+      <div className="rounded-2xl bg-night p-5 text-ink max-md:order-1 xl:min-h-[17.5rem]" aria-live={held ? 'polite' : 'off'}>
+        <m.div key={active} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+          <p className="flex items-center gap-2 text-xs text-ink/60">
+            <span className="size-2 rounded-full" style={{ background: URGENCY[signal.when] }} />
+            {signal.kind}, {signal.when.toLowerCase()}
+          </p>
+          <p className="mt-2 text-lg font-semibold tracking-tight">{signal.who}</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink/75">{signal.what}</p>
+          <p className="mt-4 border-t border-ink/12 pt-4 text-xs text-ink/50">Next step</p>
+          <p className="mt-1 text-sm leading-relaxed">{signal.next}</p>
+        </m.div>
+      </div>
+    </div>
+  )
+}
