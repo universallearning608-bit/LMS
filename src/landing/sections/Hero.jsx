@@ -36,7 +36,11 @@ export default function Hero() {
               See what your <span className="font-medium text-mint">students, faculty and office staff</span> would do in Learnivora each day, then decide if it suits your institution.
             </m.p>
             <m.div {...rise(0.18)} className="mt-8 flex flex-wrap items-center justify-center gap-4 max-sm:mt-4 max-sm:gap-2.5">
-              <a href="#overview" className={`${button} glass-dark`}>
+              {/* phones go to the sign-in page; wider screens scroll to the overview */}
+              <a href="/login" className={`${button} glass-dark sm:hidden`}>
+                Explore the platform <ArrowRight size={17} className="glass-arrow" aria-hidden />
+              </a>
+              <a href="#overview" className={`${button} glass-dark max-sm:hidden`}>
                 Explore the platform <ArrowRight size={17} className="glass-arrow" aria-hidden />
               </a>
               <a href={demoUrl} className={`${button} glass-light`}>
