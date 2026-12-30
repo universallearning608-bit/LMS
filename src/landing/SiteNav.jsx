@@ -92,7 +92,7 @@ export default function SiteNav() {
           <a href="#top" aria-label="Learnivora LMS, back to top" className="flex h-full items-center pb-1 text-night max-sm:text-ink">
             <Logo className="sm:hidden [&>span]:text-[1.375rem] [&>img]:size-10" />
             <LogoMark className="mr-3 size-11 max-sm:hidden max-md:mr-2 max-md:size-9" />
-            <span className="text-sm font-semibold tracking-[0.28em] whitespace-nowrap uppercase max-sm:hidden max-md:text-xs max-md:tracking-[0.18em]">Learnivora LMS</span>
+            <span className="translate-y-[3px] font-[family-name:var(--font-display)] text-[1.1875rem] leading-none font-medium tracking-[0.16em] whitespace-nowrap uppercase max-lg:text-[1.0625rem] max-md:translate-y-0.5 max-md:text-[0.9375rem] max-md:tracking-[0.08em] max-sm:hidden">Learnivora LMS</span>
           </a>
         </Notch>
 

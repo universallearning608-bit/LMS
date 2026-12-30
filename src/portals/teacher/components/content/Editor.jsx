@@ -1,5 +1,5 @@
 /* One page, top to bottom: where it goes, the content itself, then who sees it and when. */
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Library, Link2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Card, Tabs, ring } from '../../../../components/portal/ui'
 import { ICONS } from '../../../../content/icons'
@@ -7,7 +7,11 @@ import { TYPES, problem, statusOf } from '../../../../content/model'
 import { Preview } from '../../../../content/Viewer'
 import { confirm } from '../../services/notify'
 import { nowLocal } from '../../lib/grades'
-import { readFile } from '../../services/teacherApi'
+import { saveFromCourse, withFile, markUsed } from '../../services/contentBank'
+import { readFile, usedBytes } from '../../services/teacherApi'
+import { itemFields } from '../../../../contentbank/model'
+import { toast } from '../../services/notify'
+import ImportPicker from '../contentbank/ImportPicker'
 import { field, link, note } from '../kit'
 import { ActivityFields, DiscussionFields, ResourceFields, VideoFields } from './MediaFields'
 import NoteFields from './NoteFields'
@@ -33,7 +37,33 @@ export default function Editor({ cls, initial, moduleId, isNew, onSave, onClose 
   const [view, setView] = useState('edit')
   const [when, setWhen] = useState(initial.status === 'draft' ? (isNew ? 'now' : 'draft') : statusOf(initial) === 'published' ? 'now' : 'later')
   const [dirty, setDirty] = useState(false)
-  const set = (patch) => { setDirty(true); setItem((x) => ({ ...x, ...patch })) }
+  const [picking, setPicking] = useState(false)
+  const [imported, setImported] = useState(0)
+  const [keep, setKeep] = useState(false)
+  /* changing the content of a linked item here makes it an independent copy */
+  const set = (patch) => {
+    setDirty(true)
+    setItem((x) => {
+      const next = { ...x, ...patch }
+      if (x.linkId && Object.keys(patch).some((k) => !['title', 'topic', 'requires', 'publishAt'].includes(k))) delete next.linkId
+      return next
+    })
+  }
+  const bring = async (resource, linked) => {
+    setPicking(false)
+    if (usedBytes(cls) + (resource.size ?? 0) > cls.storageMB * 1048576) return toast('This class does not have enough storage left.', 'bad')
+    const r = await withFile(resource)
+    setDirty(true)
+    setItem((x) => {
+      const next = { ...x, ...itemFields(r, x.type), title: x.title.trim() ? x.title : r.title }
+      if (linked) next.linkId = r.id
+      else delete next.linkId
+      return next
+    })
+    setImported((n) => n + 1)
+    setKeep(false)
+    markUsed('r', [r.id])
+  }
   const Fields = fields[item.type]
   const Icon = ICONS[item.type]
   const module = cls.modules.find((m) => m.id === where)
@@ -56,6 +86,7 @@ export default function Editor({ cls, initial, moduleId, isNew, onSave, onClose 
     const status = { draft: 'draft', now: 'published', later: 'scheduled' }[when]
     onSave({ ...item, title: item.title.trim(), status, publishAt: when === 'later' ? item.publishAt : '' },
       { moduleId: where, moduleTitle: moduleTitle.trim(), topicTitle: topicTitle.trim(), show: when !== 'draft' && (where === NEW || reveal) })
+    if (keep && !item.linkId) saveFromCourse({ ...item, title: item.title.trim() }, cls.subject, item.topic === NEW ? topicTitle.trim() : module?.topics?.find((t) => t.id === item.topic)?.title ?? '')
   }
   const pill = 'cursor-pointer rounded-2xl border border-night/12 px-4 py-3 text-sm has-checked:border-night has-checked:bg-night has-checked:text-ink has-focus-visible:outline-2'
 
@@ -85,8 +116,13 @@ export default function Editor({ cls, initial, moduleId, isNew, onSave, onClose 
           </div>
         </Card>
 
-        <div className="px-5 pt-3"><Step n={2} title="Add the content" /></div>
-        <Fields cls={cls} item={item} set={set} />
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-3">
+          <Step n={2} title="Add the content" />
+          <Button variant="light" onClick={() => setPicking(true)}><Library size={15} aria-hidden /> Import from Content Bank</Button>
+        </div>
+        {item.linkId && <p className="flex flex-wrap items-center gap-2 rounded-2xl bg-night/5 px-4 py-3 text-sm"><Link2 size={15} aria-hidden /> Linked to the Content Bank. Changing the content here unlinks it. <button type="button" className={link} onClick={() => { setDirty(true); setItem(({ linkId, ...x }) => x) }}>Unlink</button></p>}
+        <Fields key={imported} cls={cls} item={item} set={set} />
+        {picking && <ImportPicker type={item.type} maxFileMB={cls.maxFileMB} onPick={bring} onClose={() => setPicking(false)} />}
 
         <Card className="space-y-4">
           <Step n={3} title="Share with students" />
@@ -99,6 +135,7 @@ export default function Editor({ cls, initial, moduleId, isNew, onSave, onClose 
           {when === 'later' && <Label text="Publish on"><input type="datetime-local" min={nowLocal()} value={item.publishAt} onChange={(e) => set({ publishAt: e.target.value })} className={`${field} sm:!w-72`} /></Label>}
           {others.length > 0 && <Label text="Students must first finish (optional)"><select value={item.requires} onChange={(e) => set({ requires: e.target.value })} className={field}><option value="">Nothing, open to all</option>{others.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></Label>}
           {module && !module.published && when !== 'draft' && <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-night" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />This module is hidden. Show it to students too.</label>}
+          {!item.linkId && <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 size-4 accent-night" checked={keep} onChange={(e) => { setKeep(e.target.checked); setDirty(true) }} /><span><span className="block font-medium">Also save to Content Bank</span><span className={note}>Keeps a private copy for reuse. It is not shared and not shown to students.</span></span></label>}
           <div className="flex flex-wrap items-center gap-3 border-t border-night/8 pt-4">
             <Button className="min-w-40" disabled={Boolean(blocked)} onClick={save}>{{ draft: 'Save draft', now: 'Publish', later: 'Schedule' }[when]}</Button>
             <Button variant="light" className={ring} onClick={() => { setView('preview'); window.scrollTo(0, 0) }}>Preview</Button>

@@ -10,7 +10,7 @@ export default function Reports({ cls }) {
   const students = active(cls)
   const risk = students.map((s) => ({ s, why: riskReasons(cls, s.id) })).filter((r) => r.why.length)
   const summary = () => [['Name', 'Register number', 'Attendance %', 'Total %', 'Grade', 'Work handed in %', 'Needs support'],
-    ...students.map((s) => { const t = total(cls, s.id); return [s.name, s.register, attendance(cls, s.id).percent ?? '', t ?? '', gradeLetter(t), progress(cls, s.id), riskReasons(cls, s.id).join('; ')] })]
+    ...students.map((s) => { const t = total(cls, s.id); return [s.name, s.register, attendance(cls, s.id).percent ?? '', t ?? '', gradeLetter(t, cls), progress(cls, s.id), riskReasons(cls, s.id).join('; ')] })]
 
   return (
     <div className="space-y-4">

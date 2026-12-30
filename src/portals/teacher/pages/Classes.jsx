@@ -5,8 +5,7 @@ import { Button, Tabs, ring, tones } from '../../../components/portal/ui'
 import { Bar, Chip, Empty, FormDrawer, Pick, Search, note } from '../components/kit'
 import { classTitle, years } from '../lib/classes'
 import { active, assignmentStatus, examStatus, toMark } from '../lib/grades'
-import { toast } from '../services/notify'
-import { blankClass, fromTemplate, update, updateClass, useData } from '../services/teacherApi'
+import { updateClass, useData } from '../services/teacherApi'
 import { tenant } from '../services/tenant'
 import { archive, askArchive, restore } from '../lib/enrolment'
 
@@ -43,7 +42,8 @@ export default function Classes() {
   const [status, setStatus] = useState('')
   const [term, setTerm] = useState(tenant.academicYear)
   const [sort, setSort] = useState('name')
-  const [editing, setEditing] = useState(() => (query.has('new') ? {} : null))
+  const [editing, setEditing] = useState(null)
+  if (query.has('new')) window.location.replace('/teacher/create-class')
 
   const students = (c) => active(c).length
   const sorters = { name: (a, b) => classTitle(a).localeCompare(classTitle(b)), students: (a, b) => students(b) - students(a), pending: (a, b) => toMark(b).length - toMark(a).length }
@@ -52,15 +52,8 @@ export default function Classes() {
     .filter((c) => (tab === 'archived') === (c.status === 'archived') && (!term || c.academicYear === term) && (!status || c.status === status) && `${classTitle(c)} ${c.code} ${c.programme}`.toLowerCase().includes(search.toLowerCase()))
     .sort(sorters[sort])
 
-  const save = ({ template, addStudents, ...details }) => {
-    if (editing.id) return updateClass(editing.id, (c) => Object.assign(c, details), 'Class details saved')
-    const cls = blankClass(details, classes.length)
-    const source = classes.find((c) => c.id === template)
-    if (source) fromTemplate(cls, source)
-    update((s) => { s.classes.push(cls) })
-    toast(`${classTitle(cls)} created`)
-    window.location.href = `/teacher/class?id=${cls.id}${addStudents === 'later' ? '' : `&tab=students&add=${addStudents}`}`
-  }
+  const save = (details) => updateClass(editing.id, (c) => Object.assign(c, details), 'Class details saved')
+  const create = () => { window.location.href = '/teacher/create-class' }
 
   return (
     <>
@@ -71,7 +64,7 @@ export default function Classes() {
         <Pick label="Academic year" value={term} onChange={setTerm} options={[...terms.map((t) => [t, t]), ['', 'All years']]} />
         {tab === 'open' && <Pick label="Status" value={status} onChange={setStatus} options={[['', 'All statuses'], ['draft', 'Draft'], ['published', 'Published']]} />}
         <Pick label="Sort by" value={sort} onChange={setSort} options={[['name', 'Sort: name'], ['students', 'Sort: most students'], ['pending', 'Sort: most to mark']]} />
-        <Button onClick={() => setEditing({})}><Plus size={16} aria-hidden /> Create class</Button>
+        <Button onClick={create}><Plus size={16} aria-hidden /> Create class</Button>
       </Bar>
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {shown.map((c) => {
@@ -104,14 +97,7 @@ export default function Classes() {
       </ul>
       {!shown.length && <Empty>{classes.length ? 'No classes match.' : 'You have no classes yet. Create one to begin.'}</Empty>}
       <p className={`mt-4 ${note}`}>These are the classes you created at {tenant.name}. Your account is added by the college admin.</p>
-      {editing && (
-        <FormDrawer title={editing.id ? 'Edit class' : 'Create a class'} submit={editing.id ? 'Save' : 'Create class'} onClose={() => setEditing(null)} onSubmit={save}
-          initial={editing.id ? editing : { academicYear: tenant.academicYear, capacity: 60, expected: 60 }}
-          fields={editing.id ? classFields(classes, editing.id) : [...classFields(classes),
-            { type: 'heading', name: 'h-start', label: 'Getting started' },
-            { name: 'addStudents', label: 'Add students', type: 'select', options: [['later', 'Later'], ['import', 'Now: bulk import a file'], ['one', 'Now: one at a time'], ['existing', 'Now: choose existing students']] },
-            { name: 'template', label: 'Course content', type: 'select', options: [['', 'Start empty'], ...classes.map((c) => [c.id, `Copy from ${classTitle(c)}`])], hint: 'A copy brings materials, assignments and quizzes, not students, sessions or marks.' }]} />
-      )}
+      {editing && <FormDrawer title="Edit class" submit="Save" onClose={() => setEditing(null)} onSubmit={save} initial={editing} fields={classFields(classes, editing.id)} />}
     </>
   )
 }

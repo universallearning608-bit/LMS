@@ -107,11 +107,11 @@ async function docxGrids(buffer) {
   return all(doc, 'tbl').map((tbl) => all(tbl, 'tr').map((tr) => all(tr, 'tc').map(cellText)))
 }
 
-async function xlsxGrids(buffer) {
+async function xlsxGrids(buffer, number = 1) {
   const parse = (text) => new DOMParser().parseFromString(text, 'application/xml')
   const tags = (node, tag) => [...node.getElementsByTagName(tag)]
   const shared = await unzipText(buffer, 'xl/sharedStrings.xml').then((t) => tags(parse(t), 'si').map((si) => tags(si, 't').map((x) => x.textContent).join('')), () => [])
-  const sheet = parse(await unzipText(buffer, 'xl/worksheets/sheet1.xml'))
+  const sheet = parse(await unzipText(buffer, `xl/worksheets/sheet${number}.xml`))
   return [tags(sheet, 'row').map((row) => {
     const cells = []
     for (const c of tags(row, 'c')) {
@@ -122,6 +122,29 @@ async function xlsxGrids(buffer) {
     }
     return Array.from(cells, (v) => (v ?? '').trim())
   })]
+}
+
+/* for on-screen previews: every sheet of a workbook, and a Word file's paragraphs and tables in order */
+export async function sheetGrids(buffer) {
+  const out = [...(await xlsxGrids(buffer))]
+  for (let n = 2; n <= 20; n++) {
+    const more = await xlsxGrids(buffer, n).catch(() => null)
+    if (!more) break
+    out.push(...more)
+  }
+  return out
+}
+
+export async function docBlocks(buffer) {
+  const doc = new DOMParser().parseFromString(await unzipText(buffer, 'word/document.xml'), 'application/xml')
+  const all = (node, tag) => [...node.getElementsByTagNameNS(W, tag)]
+  const words = (p) => all(p, 't').map((t) => t.textContent).join('')
+  const body = all(doc, 'body')[0]
+  return [...(body?.children ?? [])].flatMap((el) => {
+    if (el.localName === 'p') return words(el) ? [{ text: words(el) }] : []
+    if (el.localName === 'tbl') return [{ table: all(el, 'tr').map((tr) => all(tr, 'tc').map((tc) => all(tc, 'p').map(words).join(' ').trim())) }]
+    return []
+  })
 }
 
 const columns = { name: /name/, register: /roll|student ?id|^id$|register|registration (number|no)/, regId: /regist(ration)? ?id|reg id/, email: /mail/, department: /depart/, programme: /program/, semester: /semester/, phone: /phone|mobile/ }

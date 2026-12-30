@@ -31,6 +31,7 @@ export function newAssignment(cls) {
     title: '', subject: cls.subject, kind: 'Written work', topics: '', brief: '', objectives: '', instructions: '',
     max: 20, rubric: [], refs: [], links: [],
     due: `${due}T23:59`, allowLate: false, maxMB: 10, formats: ['pdf', 'word'], attempts: 1, group: false, groupSize: 3, resubmit: false, mode: 'files', plagiarism: false,
+    cutoff: '', grace: 0, penalty: 0, penaltyPer: 'day', ext: {},
     published: true, publishAt: '',
   }
 }
@@ -46,6 +47,11 @@ export function normalise(a, cls) {
   a.work ??= {}
   a.drafts ??= {}
   a.reminders ??= {}
+  a.ext ??= {}
+  a.cutoff ??= ''
+  a.grace ??= 0
+  a.penalty ??= 0
+  a.penaltyPer ??= 'day'
   if (a.gradesPublished) for (const w of Object.values(a.work)) if (w.marks != null) w.released = true
   return a
 }
@@ -61,24 +67,49 @@ export function groupOf(cls, a, sid) {
 }
 export const groupNumber = (cls, a, sid) => Math.floor(cls.students.filter((s) => s.status === 'active').findIndex((s) => s.id === sid) / a.groupSize) + 1
 
-export const isLate = (a, w) => Boolean(w) && w.at > a.due
+/* late rules: an individual extension moves the deadline; grace is in hours; penalty is a percentage of the total marks */
+export const dueFor = (a, sid) => (a.ext?.[sid]?.due > a.due ? a.ext[sid].due : a.due)
+const later = (when, hours) => { const d = new Date(new Date(when).getTime() + hours * 3600000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
+export const graceEnd = (a, sid) => later(dueFor(a, sid), Number(a.grace || 0))
+/* the last moment a submission is accepted; '' means there is none */
+export function cutoffFor(a, sid) {
+  if (!a.allowLate) return graceEnd(a, sid)
+  if (!a.cutoff) return ''
+  return a.cutoff > graceEnd(a, sid) ? a.cutoff : graceEnd(a, sid)
+}
+export const closedFor = (a, sid) => { const c = cutoffFor(a, sid); return Boolean(c) && nowLocal() > c }
+export const isLate = (a, w, sid) => Boolean(w) && w.at > graceEnd(a, sid)
+export const daysLate = (a, w, sid) => (isLate(a, w, sid) ? Math.max(1, Math.ceil((new Date(w.at) - new Date(dueFor(a, sid))) / 86400000)) : 0)
+export function penaltyPercent(a, w, sid) {
+  const days = daysLate(a, w, sid)
+  if (!days || !a.penalty) return 0
+  return Math.min(100, a.penalty * (a.penaltyPer === 'day' ? days : 1))
+}
+export const penaltyMarks = (a, w, sid) => Math.round(a.max * penaltyPercent(a, w, sid)) / 100
+export function lateRule(a) {
+  const parts = [a.allowLate ? 'Accepted, marked late' : 'Not accepted']
+  if (a.grace) parts.push(`${a.grace} hour grace period`)
+  if (a.allowLate && a.penalty) parts.push(`${a.penalty}% off ${a.penaltyPer === 'day' ? 'per day' : 'once'}`)
+  return parts.join(', ')
+}
 export const isReleased = (w) => Boolean(w?.released) && w.marks != null
 
-export function statusOf(a, w) {
+export function statusOf(a, w, sid) {
   if (!w || w.returned) return 'Pending'
   if (isReleased(w)) return 'Evaluated'
   if (w.marks != null || w.reviewing) return 'Under Evaluation'
-  return isLate(a, w) ? 'Late' : 'Submitted'
+  return isLate(a, w, sid) ? 'Late' : 'Submitted'
 }
 export const TONE = { Pending: 'warn', Submitted: 'good', Late: 'bad', 'Under Evaluation': 'plain', Evaluated: 'good' }
 
 /* what the student may do now: '' means they can hand in, otherwise the reason they cannot */
-export function blocked(a, w) {
+export function blocked(a, w, sid) {
+  /* a return for correction is the teacher's permission to hand in again */
   if (w?.returned) return ''
-  const closed = nowLocal() > a.due && !a.allowLate
+  const closed = closedFor(a, sid)
   if (!w) return closed ? 'The deadline has passed and late work is not accepted.' : ''
-  if (isReleased(w)) return !a.resubmit ? 'This has been evaluated. Resubmission is not open.' : closed ? 'The deadline has passed.' : ''
-  if (w.marks != null || w.reviewing) return 'Your teacher is evaluating this submission.'
+  if (isReleased(w) && !a.resubmit) return 'This has been evaluated. Resubmission is not open.'
+  if (!isReleased(w) && (w.marks != null || w.reviewing)) return 'Your teacher is evaluating this submission.'
   if ((w.attempt ?? 1) >= a.attempts) return 'You have used every submission attempt.'
   return closed ? 'The deadline has passed.' : ''
 }
@@ -88,9 +119,12 @@ export function handIn(cls, a, sid, { text, files }) {
   const before = a.work[sid]
   const history = before ? [...(before.history ?? []), { at: before.at, text: before.text ?? '', files: before.files ?? [], marks: before.marks, feedback: before.feedback, returned: before.returned?.note }] : []
   const work = { at: nowLocal(), text, files, marks: null, feedback: '', annotations: {}, released: false, attempt: (before?.attempt ?? (before ? 1 : 0)) + 1, history, by: sid, ref: `SUB-${uid().slice(0, 6).toUpperCase()}`, similarity: a.plagiarism ? 3 + Math.floor(Math.random() * 25) : null }
+  /* never accept work the rules refuse, even from a screen that was opened earlier */
+  if (blocked(a, before, sid)) return false
   const ids = groupOf(cls, a, sid)
   for (const id of ids) a.work[id] = structuredClone(work)
   delete a.drafts[ids[0]]
+  return true
 }
 
 /* A small but real PDF, so that sample documents open anywhere once downloaded. */

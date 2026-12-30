@@ -8,7 +8,7 @@ export default function FeedbackHost() {
   useEffect(() => listen(set), [])
   return (
     <>
-      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex flex-col items-center gap-2 px-4 lg:bottom-6">
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex flex-col items-center gap-2 px-4 lg:bottom-6 print:hidden">
         <AnimatePresence>
           {items.map((t) => (
             <m.p key={t.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={`max-w-md rounded-full px-5 py-2.5 text-sm font-medium shadow-lg ${t.tone === 'bad' ? 'bg-[#a4452b] text-white' : 'bg-night text-ink'}`}>{t.text}</m.p>

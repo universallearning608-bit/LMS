@@ -1,150 +1,123 @@
+/* Results for this semester, straight from each teacher's gradebook: only what has been released. */
 import { Download } from 'lucide-react'
 import { useState } from 'react'
-import { colours } from '../components/CourseCover'
+import { RubricView } from '../../../components/grading/Rubric'
+import { uid } from '../../../content/model'
+import { csv, download } from '../../teacher/lib/office'
+import { niceWhen } from '../../teacher/lib/grades'
+import { updateClass } from '../../teacher/services/teacherApi'
+import { useMyResults } from '../components/myResults'
 import { Button, ring } from '../components/ui'
-import { courses, parts, results, sgpa, student } from '../data'
+import { sgpa, student } from '../data'
 
-const course = (id) => courses.find((c) => c.id === id)
-const sum = (pick) => results.reduce((n, r) => n + pick(r), 0)
-const signed = (n) => (n > 0 ? `+${n}` : `${n}`)
 const card = 'rounded-3xl border border-night/8 bg-white'
-const label = 'text-xs text-night/55'
-const faded = 'text-xs text-ink/60' // label on the dark panel
+const faded = 'text-xs text-ink/60'
 const big = 'font-display text-4xl font-bold tracking-tight tabular-nums'
+const show = (n) => (n == null ? '-' : Math.round(n * 100) / 100)
+const chip = 'inline-block rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap'
 
-/* The three numbers that matter, in one quiet strip. */
-function Summary({ total, outOf }) {
-  const latest = sgpa.at(-1)
-  const change = (latest[1] - sgpa.at(-2)[1]).toFixed(1)
-  const ahead = sum((r) => r.internal - r.average)
-  const above = results.filter((r) => r.internal > r.average).length
+export default function Results() {
+  const rows = useMyResults()
+  const got = rows.reduce((n, r) => n + r.got, 0)
+  const outOf = rows.reduce((n, r) => n + r.outOf, 0)
+  const released = rows.filter((r) => r.overall)
+  const open = rows.flatMap((r) => r.items).filter((i) => i.request?.status === 'open').length
+
+  const save = () => download(`results-${student.register}.csv`, csv([['Subject', 'Item', 'Mark', 'Out of', 'Overall %', 'Grade'],
+    ...rows.flatMap((r) => r.items.map((i) => [r.c.subject, i.title, i.mark ?? 'Not released', i.max, r.overall?.total ?? 'Not released', r.overall?.grade ?? '']))]))
+
   return (
-    <section aria-label="Summary" className="relative isolate overflow-hidden rounded-3xl bg-night text-ink">
-      <div aria-hidden className="absolute -top-44 -left-24 -z-10 size-96 rounded-full bg-[radial-gradient(closest-side,rgb(111_240_189/0.3),transparent)]" />
-      <div className="grid divide-white/10 max-md:divide-y md:grid-cols-3 md:divide-x">
-      <div className="px-6 py-3">
-        <h2 className={faded}>{student.semester} internal marks</h2>
-        <p className={big}>{Math.round((total / outOf) * 100)}%</p>
-        <div aria-hidden className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/12"><div className="h-full rounded-full bg-mint" style={{ width: `${(total / outOf) * 100}%` }} /></div>
-        <p className={`mt-1.5 ${faded}`}>{total} of {outOf} marks</p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-night/55">
+        <p>{student.programme}, {student.semester}, {student.section}</p>
+        <Button variant="light" className="h-9" disabled={!rows.length} onClick={save}><Download size={15} aria-hidden /> Download (CSV)</Button>
       </div>
-      <div className="flex items-end justify-between gap-4 px-6 py-3">
-        <div>
-          <h2 className={faded}>{latest[0]} grade point average</h2>
-          <p className={big}>{latest[1]}</p>
-          <p className={`mt-1.5 ${faded}`}>Up {change} on {sgpa.at(-2)[0]}</p>
+
+      <section aria-label="Summary" className="grid divide-white/10 overflow-hidden rounded-3xl bg-night text-ink max-md:divide-y md:grid-cols-3 md:divide-x">
+        <div className="px-6 py-3">
+          <h2 className={faded}>Released marks</h2>
+          <p className={big}>{outOf ? `${Math.round((got / outOf) * 100)}%` : '-'}</p>
+          <p className={`mt-1.5 ${faded}`}>{show(got)} of {outOf} marks</p>
         </div>
-        <ol aria-label="Grade point average by semester" className="flex items-end gap-2">
-          {sgpa.map(([term, value], i) => (
-            <li key={term} className="grid w-8 justify-items-center gap-1">
-              <span className="text-[11px] font-semibold tabular-nums">{value}</span>
-              <span aria-hidden className={`w-3 rounded-full ${i === sgpa.length - 1 ? 'bg-mint' : 'bg-white/18'}`} style={{ height: `${(value - 7) * 2}rem` }} />
-              <span className="text-[10px] whitespace-nowrap text-ink/45">{term}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="px-6 py-3">
+          <h2 className={faded}>Overall grades released</h2>
+          <p className={big}>{released.length}<span className="text-lg text-ink/50"> of {rows.length}</span></p>
+          <p className={`mt-1.5 ${faded}`}>{open ? `${open} re-evaluation request${open > 1 ? 's' : ''} open` : 'No re-evaluation request open'}</p>
+        </div>
+        <div className="px-6 py-3">
+          <h2 className={faded}>Earlier semesters (sample record)</h2>
+          <ol aria-label="Grade point average by semester" className="mt-2 flex gap-5">
+            {sgpa.map(([term, value]) => <li key={term}><span className="block font-display text-xl font-bold tabular-nums">{value}</span><span className="text-[11px] text-ink/50">{term}</span></li>)}
+          </ol>
+        </div>
+      </section>
+
+      {!rows.length && <p className={`${card} p-5 text-sm text-night/60`}>You are not enrolled in a published class yet.</p>}
+      {rows.map((r) => <Subject key={r.c.id} row={r} />)}
+    </div>
+  )
+}
+
+function Subject({ row }) {
+  const { c, items, parts, overall } = row
+  return (
+    <section aria-label={c.subject} className={`${card} overflow-hidden`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div><h2 className="font-display text-base font-bold tracking-tight">{c.subject}</h2><p className="text-xs text-night/55">{c.code}</p></div>
+        {overall
+          ? <p className="flex items-center gap-3"><span className="font-display text-2xl font-bold tabular-nums">{overall.total == null ? '-' : `${overall.total}%`}</span><span className="grid h-9 min-w-10 place-items-center rounded-xl bg-night px-2 font-display text-sm font-bold text-ink">{overall.grade}</span></p>
+          : <span className={`${chip} bg-night/6`}>Overall grade not released</span>}
       </div>
-      <div className="px-6 py-3">
-        <h2 className={faded}>Against the class</h2>
-        <p className={`${big} text-mint`}>{signed(ahead)}</p>
-        <p className={`mt-1.5 ${faded}`}>marks over the class average, ahead in {above} of {results.length} subjects</p>
-      </div>
-      </div>
+      {overall && (
+        <dl className="flex flex-wrap gap-2 px-5 pb-4">
+          {parts.filter((p) => p.weight > 0).map((p) => <div key={p.key} className="rounded-2xl bg-night/4 px-4 py-2"><dt className="text-xs text-night/55">{p.name}, weight {p.weight}%</dt><dd className="text-sm font-semibold tabular-nums">{p.percent == null ? 'Nothing counted yet' : `${p.percent}%`}</dd></div>)}
+        </dl>
+      )}
+      <ul className="divide-y divide-night/6 border-t border-night/8">
+        {items.map((i) => <Item key={i.id} row={row} item={i} />)}
+        {!items.length && <li className="px-5 py-4 text-sm text-night/55">Nothing has been set yet.</li>}
+      </ul>
     </section>
   )
 }
 
-export default function Results() {
-  const [asked, setAsked] = useState([])
-  const [subject, setSubject] = useState('')
-  const total = sum((r) => r.internal)
-  const outOf = sum((r) => r.max)
-
-  const download = () => {
-    const rows = [['Subject', ...parts.map(([name]) => name), 'Internal marks', 'Out of', 'Grade'], ...results.map((r) => [course(r.course).name, ...r.split, r.internal, r.max, r.grade])]
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }))
-    link.download = `progress-${student.register}.csv`
-    link.click()
-    URL.revokeObjectURL(link.href)
+function Item({ row, item }) {
+  const { c, sid } = row
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const { work: w, source, request } = item
+  const released = item.mark != null
+  const state = released ? null : item.submitted(sid) ? 'Awaiting release' : item.closed(sid) ? 'Not handed in' : 'Open'
+  const questions = item.kind === 'exam' ? source.questions.filter((q) => w?.feedback?.[q.id] || w?.rubric?.[q.id]) : []
+  const ask = () => {
+    updateClass(c.id, (x) => { x.reviews.push({ id: uid(), sid, item: item.id, reason: reason.trim(), status: 'open', note: '', at: new Date().toISOString() }) }, 'Re-evaluation requested')
+    setReason('')
   }
-
-  const extra = 'max-sm:hidden' // phones show the parts under the subject name instead
-  const head = 'px-3 py-2.5 text-right text-xs font-medium text-night/45 first:pl-4 first:text-left last:pr-4 sm:first:pl-6 sm:last:pr-6'
-  const cell = 'px-3 py-2.5 text-right tabular-nums first:pl-4 first:text-left last:pr-4 sm:first:pl-6 sm:last:pr-6'
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap justify-between gap-x-4 text-sm text-night/55">
-        <p>{student.programme}, {student.semester}, {student.section}</p>
-        <p>Internal marks so far. Internal assessment 2 starts 4 Jan.</p>
-      </div>
-
-      <Summary total={total} outOf={outOf} />
-
-      <section aria-label="Mark statement" className={`${card} overflow-hidden`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-          <h2 className="font-display text-base font-bold tracking-tight">Mark statement</h2>
-          <Button variant="light" className="h-9" onClick={download}><Download size={15} aria-hidden /> Download (CSV)</Button>
+    <li>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex w-full flex-wrap items-center gap-3 px-5 py-3 text-left hover:bg-night/3 ${ring}`}>
+        <span className="min-w-0 flex-1 basis-52"><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-night/55">{item.kind === 'assignment' ? 'Assignment' : item.type === 'Quiz' ? 'Quiz' : 'Examination'}</span></span>
+        {request && <span className={`${chip} ${request.status === 'open' ? 'bg-warning/30' : 'bg-success/25'}`}>{request.status === 'open' ? 'Re-evaluation open' : 'Re-evaluation answered'}</span>}
+        {released ? <span className="font-display text-lg font-bold tabular-nums">{item.mark}<span className="text-sm text-night/40">/{item.max}</span></span> : <span className={`${chip} bg-night/6`}>{state}</span>}
+      </button>
+      {open && (
+        <div className="space-y-3 bg-night/3 px-5 py-4 text-sm">
+          {!released && <p className="text-night/60">Your mark and feedback appear here once your teacher releases them.</p>}
+          {released && (item.late > 0 || item.moderated !== 0) && <p>{item.late > 0 && `Late penalty −${item.late}. `}{item.moderated !== 0 && `Moderation ${item.moderated > 0 ? '+' : ''}${item.moderated}.`}</p>}
+          {released && item.kind === 'assignment' && source.rubric.length > 0 && w?.scores && <RubricView rubric={source.rubric} scores={w.scores} />}
+          {released && (item.kind === 'assignment' ? w?.feedback : w?.comment) && <p className="whitespace-pre-wrap"><strong>Feedback:</strong> {item.kind === 'assignment' ? w.feedback : w.comment}</p>}
+          {released && questions.map((q) => (
+            <div key={q.id}><p className="font-medium">{q.text}</p>{q.rubric?.length > 0 && w.rubric?.[q.id] && <RubricView rubric={q.rubric} scores={w.rubric[q.id]} />}{w.feedback?.[q.id] && <p className="text-night/70">{w.feedback[q.id]}</p>}</div>
+          ))}
+          {request && <p><strong>Your request{request.at && `, ${niceWhen(request.at)}`}:</strong> {request.reason}{request.note && <span className="block"><strong>Teacher’s reply:</strong> {request.note}</span>}</p>}
+          {released && request?.status !== 'open' && (
+            <div className="flex flex-wrap gap-2">
+              <input aria-label={`Reason to re-evaluate ${item.title}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why should this be checked again?" className={`h-10 min-w-56 flex-1 rounded-full border border-night/12 bg-white px-4 ${ring}`} />
+              <Button className="h-10" disabled={!reason.trim()} onClick={ask}>Ask for re-evaluation</Button>
+            </div>
+          )}
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm sm:min-w-[40rem]">
-            <thead className="border-y border-night/8 bg-night/3">
-              <tr>
-                <th scope="col" className={head}>Subject</th>
-                {parts.map(([name, max]) => <th key={name} scope="col" className={`${head} ${extra}`}>{name} <span className="text-night/30">/{max}</span></th>)}
-                <th scope="col" className={head}>Total <span className="text-night/30">/50</span></th>
-                <th scope="col" className={`${head} ${extra}`}>Class average</th>
-                <th scope="col" className={head}>Grade</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-night/6">
-              {results.map((r) => {
-                const c = course(r.course)
-                return (
-                  <tr key={r.course}>
-                    <th scope="row" className={`${cell} font-normal`}>
-                      <span className="flex items-center gap-3">
-                        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl font-display text-xs font-bold text-white max-sm:hidden" style={{ background: `linear-gradient(205deg, ${colours[c.art][0]}, ${colours[c.art][1]} 85%)` }}>{c.code.slice(2)}</span>
-                        <span aria-hidden className="h-8 w-1 shrink-0 rounded-full sm:hidden" style={{ background: colours[c.art][0] }} />
-                        <span><span className="block font-semibold">{c.name}</span><span className={`${label} max-sm:hidden`}>{c.code}, {c.teacher}</span>
-                          <span className={`block ${label} sm:hidden`}>{parts.map(([name], i) => `${name} ${r.split[i]}`).join(', ')}</span></span>
-                      </span>
-                    </th>
-                    {r.split.map((value, i) => <td key={parts[i][0]} className={`${cell} ${extra} text-night/70`}>{value}</td>)}
-                    <td className={`${cell} font-display text-lg font-bold`}>{r.internal}</td>
-                    <td className={`${cell} ${extra}`}><span className="text-night/55">{r.average}</span><span className="ml-2 inline-block w-7 text-xs font-semibold text-[color-mix(in_srgb,var(--color-mint-deep)_55%,black)]">{signed(r.internal - r.average)}</span></td>
-                    <td className={cell}><span className={`inline-grid h-8 w-10 place-items-center rounded-xl font-display text-sm font-bold ${r.grade === 'O' ? 'bg-mint text-night' : 'bg-night text-ink'}`}>{r.grade}</span></td>
-                  </tr>
-                )
-              })}
-            </tbody>
-            <tfoot className="border-t border-night/15 font-semibold">
-              <tr>
-                <th scope="row" className={cell}>All subjects</th>
-                {parts.map(([name, max], i) => <td key={name} className={`${cell} ${extra}`}>{sum((r) => r.split[i])}<span className="font-normal text-night/40">/{max * results.length}</span></td>)}
-                <td className={cell}>{total}<span className="font-normal text-night/40">/{outOf}</span></td>
-                <td className={`${cell} ${extra} text-night/55`}>{sum((r) => r.average)}</td>
-                <td className={cell} />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-night/8 bg-night/3 px-6 py-3">
-          <p role="status" className="text-sm text-night/60">
-            {asked.length ? `Re-evaluation requested for ${asked.map((id) => course(id).name).join(', ')} (demo).` : 'Think a mark is wrong? Choose the subject and ask for a re-evaluation.'}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <select value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Subject to re-evaluate" className={`h-9 rounded-full border border-night/12 bg-white px-3 text-sm ${ring}`}>
-              <option value="">Choose a subject</option>
-              {results.filter((r) => !asked.includes(r.course)).map((r) => <option key={r.course} value={r.course}>{course(r.course).name}</option>)}
-            </select>
-            <Button className="h-9" disabled={!subject} onClick={() => { setAsked((a) => [...a, subject]); setSubject('') }}>Ask for re-evaluation</Button>
-          </div>
-        </div>
-      </section>
-    </div>
+      )}
+    </li>
   )
 }

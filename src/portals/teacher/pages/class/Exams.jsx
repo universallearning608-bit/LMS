@@ -2,7 +2,7 @@
 import { ArrowRight, ClipboardPen, Copy, Eye, FileCheck2, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Card, Tabs, ring } from '../../../../components/portal/ui'
-import { KINDS, newAssessment, newRun, overdue, settle, stamp, tried, uid } from '../../../../assessments/model'
+import { KINDS, codeFor, countOf, newAssessment, newRun, overdue, settle, stamp, tried, uid } from '../../../../assessments/model'
 import Player from '../../../../assessments/Player'
 import { Chip, Empty, Stats, field, link, note } from '../../components/kit'
 import Panel from '../../components/content/Panel'
@@ -16,7 +16,7 @@ import { updateClass, useData } from '../../services/teacherApi'
 
 const tone = { Draft: 'plain', Scheduled: 'warn', Ongoing: 'good', Completed: 'warn', Closed: 'plain' }
 const readDraft = (id) => { try { return JSON.parse(localStorage.getItem(draftKey(id))) } catch { return null } }
-const copyOf = (e) => ({ ...structuredClone(e), id: uid(), title: `${e.title} (copy)`, published: false, publishAt: '', results: false, work: {} })
+const copyOf = (e) => ({ ...structuredClone(e), id: uid(), title: `${e.title} (copy)`, published: false, publishAt: '', results: false, work: {}, events: {}, extra: {}, until: {} })
 
 export default function Exams({ cls }) {
   const { classes } = useData()
@@ -35,7 +35,8 @@ export default function Exams({ cls }) {
   const save = (v) => {
     updateClass(cls.id, (c) => {
       const old = c.exams.find((e) => e.id === v.id)
-      if (old) Object.assign(old, v, { work: old.work })
+      /* what students have done is never overwritten by editing the settings */
+      if (old) Object.assign(old, v, { work: old.work, events: old.events ?? {}, extra: old.extra ?? {}, until: old.until ?? {} })
       else c.exams.push({ ...v, id: uid(), work: {} })
     }, `${v.published ? (v.publishAt ? 'Scheduled' : 'Published') : 'Saved draft'}: ${v.title}`)
     setFilter('All')
@@ -92,7 +93,7 @@ export default function Exams({ cls }) {
           <ul className="max-h-80 divide-y divide-night/8 overflow-y-auto">
             {classes.flatMap((c) => c.exams.map((e) => (
               <li key={c.id + e.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span><span className="block font-medium">{e.title}</span><span className={note}>{classTitle(c)}, {e.questions.length} questions, {examMax(e)} marks</span></span>
+                <span><span className="block font-medium">{e.title}</span><span className={note}>{classTitle(c)}, {countOf(e)} questions, {examMax(e)} marks</span></span>
                 <button type="button" className={link} onClick={() => { const fresh = newAssessment(e.kind); setPanel(null); setEditing({ ...copyOf(e), id: undefined, title: e.title, start: fresh.start, end: fresh.end }) }}>Use</button>
               </li>
             )))}
@@ -116,7 +117,7 @@ export default function Exams({ cls }) {
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-night/5"><ClipboardPen size={17} aria-hidden /></span>
                   <div className="mr-auto min-w-0 basis-64">
                     <h3 className="font-semibold">{e.title}</h3>
-                    <p className={note}>{e.kind === 'Quiz' ? 'Quiz' : 'Examination'}, {e.questions.length} questions, {examMax(e)} marks, {e.duration} minutes</p>
+                    <p className={note}>{e.kind === 'Quiz' ? 'Quiz' : 'Examination'}, {countOf(e)} questions, {examMax(e)} marks, {e.duration} minutes{e.code && <>, access code <strong className="font-mono">{e.code}</strong></>}</p>
                     <p className={note}>{niceWhen(e.start)} to {niceWhen(e.end)}{e.published && e.publishAt > stamp() && `, appears ${niceWhen(e.publishAt)}`}</p>
                     {begun && <p className="mt-1 text-sm">{s.tried} of {students.length} attempted{s.mean != null && `, average ${s.mean}%`}{s.pending > 0 && `, ${s.pending} to evaluate`}</p>}
                   </div>
@@ -128,6 +129,7 @@ export default function Exams({ cls }) {
                   {['Draft', 'Scheduled', 'Ongoing'].includes(state) && <button type="button" className={link} onClick={() => setEditing(e)}>{attempted ? 'Edit schedule' : 'Edit'}</button>}
                   {state === 'Ongoing' && <button type="button" className={link} onClick={async () => await confirm(`Close “${e.title}” now?`, 'Attempts in progress are submitted as they are.', 'Close now') && updateClass(cls.id, (c) => { const x = c.exams.find((y) => y.id === e.id); x.end = stamp(); for (const w of Object.values(x.work)) if (w.live) w.live.ends = Date.now() }, `Closed ${e.title}`)}>Close now</button>}
                   <button type="button" className={`inline-flex items-center gap-1.5 ${link}`} onClick={() => updateClass(cls.id, (c) => { c.exams.push(copyOf(e)) }, `Duplicated ${e.title}`)}><Copy size={14} aria-hidden /> Duplicate</button>
+                  {e.code && state !== 'Closed' && <button type="button" className={link} onClick={() => updateClass(cls.id, (c) => { c.exams.find((x) => x.id === e.id).code = codeFor() }, `New access code for ${e.title}`)}>Regenerate code</button>}
                   {others.length > 0 && <button type="button" className={link} onClick={() => setPanel({ copy: e })}>Copy to class</button>}
                   <button type="button" className={link} onClick={async () => await confirm(`Delete “${e.title}” and its results?`) && updateClass(cls.id, (c) => { c.exams = c.exams.filter((x) => x.id !== e.id) }, `Deleted ${e.title}`)}>Delete</button>
                 </div>

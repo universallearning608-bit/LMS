@@ -24,9 +24,9 @@ export const counts = (cls, a) => {
 export function saveAssignment(classId, value) {
   updateClass(classId, (c) => {
     const old = c.assignments.find((x) => x.id === value.id)
-    if (!old) return c.assignments.unshift({ ...value, id: uid(), work: {}, drafts: {}, reminders: {} })
+    if (!old) return c.assignments.unshift({ ...value, id: uid(), work: {}, drafts: {}, reminders: {}, ext: {} })
     /* what students have handed in is never overwritten by editing the settings */
-    const { work, drafts, reminders, ...settings } = value // eslint-disable-line no-unused-vars
+    const { work, drafts, reminders, ext, ...settings } = value // eslint-disable-line no-unused-vars
     Object.assign(old, settings)
   }, `${value.id ? 'Saved' : value.published ? 'Created' : 'Saved draft of'} assignment ${value.title}`)
 }
@@ -77,7 +77,7 @@ export default function Assignments({ cls, start, onLeave }) {
                   {a.published && <button type="button" className={link} onClick={() => setView({ id: a.id })}>Submissions</button>}
                   <button type="button" className={link} onClick={() => setView({ make: a })}>Edit</button>
                   <button type="button" className={link} onClick={() => edit(a, (x) => { x.published = !x.published; x.publishAt = '' }, `${a.published ? 'Unpublished' : 'Published'} ${a.title}`)}>{a.published ? 'Unpublish' : 'Publish'}</button>
-                  <button type="button" className={link} onClick={() => edit(a, (x, c) => c.assignments.unshift({ ...structuredClone(x), id: uid(), title: `${x.title} (copy)`, published: false, publishAt: '', work: {}, drafts: {}, reminders: {} }), `Duplicated ${a.title}`)}><Copy size={13} className="mr-1 inline" aria-hidden />Duplicate</button>
+                  <button type="button" className={link} onClick={() => edit(a, (x, c) => c.assignments.unshift({ ...structuredClone(x), id: uid(), title: `${x.title} (copy)`, published: false, publishAt: '', work: {}, drafts: {}, reminders: {}, ext: {} }), `Duplicated ${a.title}`)}><Copy size={13} className="mr-1 inline" aria-hidden />Duplicate</button>
                   <button type="button" className={link} onClick={async () => await confirm(`Delete “${a.title}” and its marks?`) && updateClass(cls.id, (c) => { c.assignments = c.assignments.filter((x) => x.id !== a.id) }, `Deleted assignment ${a.title}`)}>Delete</button>
                 </div>
               </Card>

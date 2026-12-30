@@ -15,11 +15,11 @@ function downloads(cls, s) {
   const a = attendance(cls, s.id)
   const t = total(cls, s.id)
   const items = gradeItems(cls).map((i) => [i.title, String(finalMark(cls, i, s.id) ?? (i.submitted(s.id) ? 'Waiting' : 'Not handed in')), String(i.max)])
-  const rows = [['Attendance', a.percent == null ? '-' : `${a.percent}% (${a.attended} of ${a.held})`], ['Overall', t == null ? '-' : `${t}%, grade ${gradeLetter(t)}`], ['Work handed in', `${progress(cls, s.id)}%`]]
+  const rows = [['Attendance', a.percent == null ? '-' : `${a.percent}% (${a.attended} of ${a.held})`], ['Overall', t == null ? '-' : `${t}%, grade ${gradeLetter(t, cls)}`], ['Work handed in', `${progress(cls, s.id)}%`]]
   return {
     eligible: a.percent != null && a.percent >= cls.rules.shortage && t != null && t >= cls.rules.pass,
     report: () => download(`Progress report ${s.register}.docx`, docx([{ title: 'Progress report' }, { text: `${s.name}, ${s.register}` }, { text: `${classTitle(cls)} (${cls.code})` }, { table: rows }, { table: [['Item', 'Mark', 'Out of'], ...items], header: true }])),
-    certificate: () => download(`Certificate ${s.register}.docx`, docx([{ title: 'Certificate of completion', center: true }, { text: 'This is to certify that', center: true }, { text: s.name, bold: true, center: true, size: 40 }, { text: `(${s.register}) has completed ${cls.subject} (${cls.code})`, center: true }, { text: `with grade ${gradeLetter(t)} on ${new Date().toLocaleDateString('en-IN')}.`, center: true }, { text: ' ' }, { text: 'Signature of faculty: ______________', center: true }])),
+    certificate: () => download(`Certificate ${s.register}.docx`, docx([{ title: 'Certificate of completion', center: true }, { text: 'This is to certify that', center: true }, { text: s.name, bold: true, center: true, size: 40 }, { text: `(${s.register}) has completed ${cls.subject} (${cls.code})`, center: true }, { text: `with grade ${gradeLetter(t, cls)} on ${new Date().toLocaleDateString('en-IN')}.`, center: true }, { text: ' ' }, { text: 'Signature of faculty: ______________', center: true }])),
   }
 }
 
@@ -42,7 +42,7 @@ export default function StudentProfile({ register, first, onClose }) {
         return (
           <section key={cls.id} className="mt-4 rounded-2xl border border-night/8 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{classTitle(cls)}</h3><span className="flex gap-1"><Chip tone={tone}>{state}</Chip>{cls.status === 'archived' && <Chip>Archived class</Chip>}</span></div>
-            <p className={note}>Attendance {a.percent == null ? '-' : `${a.percent}% (${a.attended} of ${a.held})`}. Overall {t == null ? '-' : `${t}%, grade ${gradeLetter(t)}`}.</p>
+            <p className={note}>Attendance {a.percent == null ? '-' : `${a.percent}% (${a.attended} of ${a.held})`}. Overall {t == null ? '-' : `${t}%, grade ${gradeLetter(t, cls)}`}.</p>
             <div className="mt-2 max-w-sm"><p className="mb-1 text-xs font-medium">Academic progress: {done}% of work handed in</p><Progress value={done} label={`Progress in ${cls.subject}`} /></div>
             {record.status === 'active' && riskReasons(cls, record.id).length > 0 && <div className="mt-2 flex flex-wrap gap-1">{riskReasons(cls, record.id).map((w) => <Chip key={w} tone="bad">{w}</Chip>)}</div>}
             {[['assignment', 'Assignment submissions'], ['exam', 'Examination and quiz marks']].map(([kind, heading]) => items.some((i) => i.kind === kind) && (

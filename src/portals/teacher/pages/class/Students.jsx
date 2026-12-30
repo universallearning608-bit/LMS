@@ -93,8 +93,31 @@ export default function Students({ cls }) {
 
   if (panel?.type === 'import') return <Import cls={cls} accounts={accounts} onAdd={enrol} onDone={() => setPanel(null)} />
 
+  const requests = (cls.requests ?? []).filter((r) => r.status === 'pending')
+  const decide = (r, yes) => {
+    if (yes) {
+      const { id, at, status, ...who } = r
+      if (!enrol([who], `Approved ${r.name}`).length) return
+    }
+    updateClass(cls.id, (c) => { c.requests.find((x) => x.id === r.id).status = yes ? 'approved' : 'declined' }, yes ? undefined : `Declined ${r.name}`)
+  }
+
   return (
     <>
+      {requests.length > 0 && (
+        <Card className="mb-3">
+          <Heading>Requests to join ({requests.length})</Heading>
+          {cls.prerequisites?.length > 0 && <p className={note}>They confirmed: {cls.prerequisites.join('; ')}</p>}
+          <ul className="divide-y divide-night/8 text-sm">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span><span className="block font-semibold">{r.name}</span><span className="text-night/55">{r.register}, {r.email}</span></span>
+                <span className="flex gap-2"><Button onClick={() => decide(r, true)}>Approve</Button><Button variant="light" onClick={() => decide(r, false)}>Decline</Button></span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <div className="mb-3"><Stats items={[['Active students', `${enrolled.length} of ${cls.capacity}`], ['Inactive', cls.students.filter((s) => s.status === 'inactive').length], ['Pending invitations', unsent.length], ['Average attendance', mean((s) => attendance(cls, s.id).percent)], ['Average marks', mean((s) => total(cls, s.id))]]} /></div>
       <Bar>
         <div className="mr-auto flex flex-wrap gap-2">
@@ -192,7 +215,7 @@ function Invite({ cls, ids, onClose }) {
 const columns = [['name', 'Name'], ['register', 'Roll number'], ['email', 'Email'], ['regId', 'Registration ID']]
 
 /* students who already have an account, from any of your classes */
-function Existing({ cls, accounts, onAdd, onClose }) {
+export function Existing({ cls, accounts, onAdd, onClose }) {
   const [search, setSearch] = useState('')
   const [chosen, setChosen] = useState([])
   const here = new Set(active(cls).map(key))

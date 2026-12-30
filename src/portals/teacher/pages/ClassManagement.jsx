@@ -12,7 +12,6 @@ import { active } from '../lib/grades'
 import { csv, download, xlsx } from '../lib/office'
 import { confirm, toast } from '../services/notify'
 import { blankClass, fromTemplate, update, updateClass, useData } from '../services/teacherApi'
-import { tenant } from '../services/tenant'
 import { classFields } from './Classes'
 
 const state = { draft: ['Draft', 'warn'], published: ['Published', 'good'], archived: ['Archived', 'plain'] }
@@ -26,7 +25,7 @@ export default function ClassManagement() {
   const [term, setTerm] = useState('')
   const [dept, setDept] = useState('')
   const [semester, setSemester] = useState('')
-  const [panel, setPanel] = useState(null) // {type: 'new'|'edit'|'copy'|'records', cls?}
+  const [panel, setPanel] = useState(null) // {type: 'edit'|'copy'|'records', cls}
 
   const shown = classes.filter((c) => (tab === 'archived') === (c.status === 'archived') && (!term || c.academicYear === term) && (!dept || c.department === dept) && (!semester || String(c.semester) === semester)
     && `${classTitle(c)} ${c.code} ${c.programme} ${c.section}`.toLowerCase().includes(search.toLowerCase()))
@@ -46,7 +45,6 @@ export default function ClassManagement() {
   }
 
   const add = (cls, text) => { update((s) => { s.classes.push(cls) }); toast(text) }
-  const create = (details) => add(blankClass(details, classes.length), `${classTitle(details)} created. It is now in every class selector.`)
   const copy = ({ content, students, ...details }) => {
     const source = panel.cls
     const cls = blankClass(details, classes.length)
@@ -78,16 +76,15 @@ export default function ClassManagement() {
         </div>
         <Button variant="light" disabled={!shown.length} onClick={() => download('Classes.xlsx', xlsx(rows()))}>Excel</Button>
         <Button variant="light" disabled={!shown.length} onClick={() => download('Classes.csv', csv(rows()))}>CSV</Button>
-        <Button onClick={() => setPanel({ type: 'new' })}><Plus size={16} aria-hidden /> Create class</Button>
+        <Button onClick={() => { window.location.href = '/teacher/create-class' }}><Plus size={16} aria-hidden /> Create class</Button>
       </Bar>
 
-      {panel?.type === 'new' && <FormDrawer wrap={Panel} key="new" title="Create a class or section" submit="Create class" initial={{ academicYear: tenant.academicYear, capacity: 60, expected: 60 }} fields={classFields(classes)} onClose={() => setPanel(null)} onSubmit={create} />}
       {panel?.type === 'edit' && <FormDrawer wrap={Panel} key={panel.cls.id} title={`Edit ${classTitle(panel.cls)}`} submit="Save" initial={panel.cls} fields={classFields(classes, panel.cls.id)} onClose={() => setPanel(null)} onSubmit={(v) => updateClass(panel.cls.id, (c) => Object.assign(c, v), 'Class details saved')} />}
       {panel?.type === 'copy' && (
         <FormDrawer wrap={Panel} key={`copy-${panel.cls.id}`} title={`Duplicate ${classTitle(panel.cls)}`} submit="Create the copy" initial={later(panel.cls)} onClose={() => setPanel(null)} onSubmit={copy}
           fields={[...classFields(classes),
             { type: 'heading', name: 'h-copy', label: 'What to carry over' },
-            { name: 'content', label: 'Course materials, assignments and quizzes (as unpublished drafts)', type: 'checkbox' },
+            { name: 'content', label: 'Curriculum, course materials, assignments and quizzes (as unpublished drafts)', type: 'checkbox' },
             { name: 'students', label: `The ${active(panel.cls).length} active students (no marks or attendance)`, type: 'checkbox' }]} />
       )}
 

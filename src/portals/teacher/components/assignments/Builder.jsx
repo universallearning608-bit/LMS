@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Plus, Trash2, Upload } from 'lucide-react
 import { useEffect, useState } from 'react'
 import { Button, Card, ring } from '../../../../components/portal/ui'
 import Brief from '../../../../assignments/Brief'
+import { RubricEditor, rubricProblem } from '../../../../components/grading/Rubric'
 import { FileList } from '../../../../assignments/Files'
 import { FORMATS, KINDS, MATERIAL_ACCEPT, MODES, sizeText } from '../../../../assignments/model'
 import { active, nowLocal } from '../../lib/grades'
@@ -24,10 +25,12 @@ function problem(a, step) {
   if (step === 1) return !a.instructions.replace(/<(?!img|figure|span)[^>]*>|&nbsp;/g, '').trim() ? 'Write the instructions students should follow.' : a.links.some((l) => !isUrl(l.url)) ? 'Start each link with http:// or https://' : ''
   if (step === 2) {
     if (!(a.max >= 1 && a.max <= 1000)) return 'Total marks must be from 1 to 1000.'
-    if (a.rubric.some((r) => !r.name.trim() || !(r.max > 0))) return 'Give every grading criterion a name and marks.'
-    const sum = a.rubric.reduce((n, r) => n + r.max, 0)
-    if (a.rubric.length && sum !== a.max) return `The criteria add up to ${sum}, not ${a.max}.`
+    const rubric = rubricProblem(a.rubric, a.max)
+    if (rubric) return rubric
     if (!a.due) return 'Set the deadline.'
+    if (a.allowLate && a.cutoff && a.cutoff < a.due) return 'The final cut-off must be on or after the deadline.'
+    if (!(a.grace >= 0 && a.grace <= 168)) return 'The grace period is 0 to 168 hours.'
+    if (!(a.penalty >= 0 && a.penalty <= 100)) return 'The late penalty is 0 to 100%.'
     if (a.mode !== 'text' && !a.formats.length) return 'Pick at least one file format.'
     if (a.mode !== 'text' && !whole(a.maxMB, 1, 25)) return 'The largest file must be from 1 to 25 MB.'
     if (!whole(a.attempts, 1, 10)) return 'Attempts must be from 1 to 10.'
@@ -144,18 +147,17 @@ export default function Builder({ cls, initial, onSave, onClose }) {
           <Card className="space-y-3">
             <h3 className="font-display text-base font-semibold">Marks and grading criteria</h3>
             <div className="max-w-40">{number('max', 'Total marks', '', 1, 1000)}</div>
-            {a.rubric.map((r, i) => (
-              <div key={r.id} className="flex gap-2">
-                <input aria-label={`Criterion ${i + 1}`} placeholder="Criterion, such as Analysis" value={r.name} onChange={(e) => row('rubric', r.id, { name: e.target.value })} className={`${field} !mt-0`} />
-                <input aria-label={`Criterion ${i + 1} marks`} type="number" min={1} value={r.max} onChange={(e) => row('rubric', r.id, { max: Number(e.target.value) })} className={`${field} !mt-0 !w-24`} />
-                <button type="button" aria-label={`Remove criterion ${i + 1}`} onClick={() => set({ rubric: a.rubric.filter((x) => x.id !== r.id) })} className={`grid size-11 shrink-0 place-items-center rounded-full hover:bg-night/6 ${ring}`}><Trash2 size={16} aria-hidden /></button>
-              </div>
-            ))}
-            <Button variant="light" onClick={() => set({ rubric: [...a.rubric, { id: uid(), name: '', max: Math.max(1, a.max - a.rubric.reduce((n, r) => n + r.max, 0)) }] })}><Plus size={15} aria-hidden /> Add criterion</Button>
+            <RubricEditor rubric={a.rubric} max={a.max} onChange={(rubric) => set({ rubric })} />
           </Card>
           <Card className="grid gap-4 sm:grid-cols-2">
             <Label text="Deadline, date and time"><input type="datetime-local" value={a.due} onChange={(e) => set({ due: e.target.value })} className={field} /></Label>
             <Label text="Late submission"><select value={a.allowLate ? 'yes' : 'no'} onChange={(e) => set({ allowLate: e.target.value === 'yes' })} className={field}><option value="no">Not allowed</option><option value="yes">Allowed, marked as late</option></select></Label>
+            {number('grace', 'Grace period, hours', 'Work inside it is not late.', 0, 168)}
+            {a.allowLate && <>
+              <Label text="Final cut-off (optional)" hint="Nothing is accepted after this."><input type="datetime-local" value={a.cutoff} onChange={(e) => set({ cutoff: e.target.value })} className={field} /></Label>
+              {number('penalty', 'Late penalty, % of total marks', '0 means no penalty.', 0, 100)}
+              <Label text="Apply the penalty"><select value={a.penaltyPer} onChange={(e) => set({ penaltyPer: e.target.value })} className={field}><option value="day">For each day late</option><option value="once">Once</option></select></Label>
+            </>}
             <Label text="Students submit"><select value={a.mode} onChange={(e) => set({ mode: e.target.value })} className={field}>{MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Label>
             {number('attempts', 'Submission attempts', 'How many times a student can hand in.', 1, 10)}
             {a.mode !== 'text' && (

@@ -12,7 +12,16 @@ export const tenant = {
   departments: ['Computer Science', 'Information Technology', 'Mathematics'],
   programmes: ['B.Tech CSE', 'B.Tech IT', 'M.Tech CSE', 'B.Sc Computer Science', 'BCA'],
   campuses: ['Main campus'],
+  storage: { institutionMB: 20480, educatorMB: 2048, maxFileMB: 100 },
 }
+
+/* other educators of this college, to share with. The admin's account list will supply these. */
+export const educators = [
+  { id: 'f-arjun', name: 'Prof. Arjun Nair', department: 'Computer Science' },
+  { id: 'f-nisha', name: 'Dr. Nisha Verma', department: 'Information Technology' },
+  { id: 'f-rahul', name: 'Dr. Rahul Bose', department: 'Mathematics' },
+  { id: 'f-sana', name: 'Ms. Sana Khan', department: 'Computer Science' },
+]
 
 export const faculty = {
   id: 'f-meera', name: 'Dr. Meera Iyer', initials: 'MI', designation: 'Associate Professor', employeeId: 'SC-F-0142',

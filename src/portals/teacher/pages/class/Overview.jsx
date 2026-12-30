@@ -11,7 +11,7 @@ export default function Overview({ cls, open }) {
   const taught = cls.modules.filter((m) => m.taught).length
   const next = cls.sessions.filter((s) => s.date >= today() && s.status !== 'cancelled').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3)
   const steps = [
-    ['Add students', students.length, 'students'], ['Set the weekly timetable', cls.sessions.length, 'timetable'], ['Create an assignment', cls.assignments.length, 'assignments'], ['Create a quiz', cls.exams.length, 'assessments'],
+    ['Set up the curriculum', cls.curriculum, 'curriculum'], ['Add students', students.length, 'students'], ['Set the weekly timetable', cls.sessions.length, 'timetable'], ['Create an assignment', cls.assignments.length, 'assignments'], ['Create a quiz', cls.exams.length, 'assessments'],
     ['Publish an announcement', published(cls).length > 0, 'announcements'], ['Take attendance', cls.sessions.some((s) => Object.keys(s.marks).length), 'attendance'], ['Add course material', cls.modules.length, 'materials'],
   ].filter(([, done]) => !done)
 

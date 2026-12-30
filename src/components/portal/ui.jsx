@@ -54,7 +54,7 @@ export function Progress({ value, label, bar = 'bg-night', track = 'bg-night/10'
 }
 
 /* side panel on wide screens, bottom sheet on phones */
-export function Drawer({ title, onClose, children }) {
+export function Drawer({ title, onClose, children, wide = false }) {
   const panel = useRef(null)
   useEffect(() => {
     const before = document.activeElement
@@ -63,7 +63,7 @@ export function Drawer({ title, onClose, children }) {
   }, [])
   return (
     <dialog ref={panel} onClose={onClose} onClick={(e) => e.target === panel.current && onClose()} aria-label={title}
-      className="m-0 mt-auto ml-auto max-h-[88svh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white text-night backdrop:bg-night/45 sm:mt-0 sm:h-svh sm:max-h-svh sm:w-[27rem] sm:rounded-t-none sm:rounded-l-3xl">
+      className={`m-0 mt-auto ml-auto max-h-[88svh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white text-night backdrop:bg-night/45 sm:mt-0 sm:h-svh sm:max-h-svh sm:rounded-t-none sm:rounded-l-3xl ${wide ? 'sm:w-[44rem] sm:max-w-[92vw]' : 'sm:w-[27rem]'}`}>
       <div className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>

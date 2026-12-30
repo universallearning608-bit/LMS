@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Logo from '../../../landing/Logo'
 import { Drawer, ring } from '../../../components/portal/ui'
 import { active, riskReasons, toMark } from '../lib/grades'
-import { useData } from '../services/teacherApi'
+import { settleExpired, useData } from '../services/teacherApi'
 import { faculty, tenant } from '../services/tenant'
 import FeedbackHost from './feedback'
 
@@ -22,11 +22,12 @@ export default function TeacherShell({ portal, base, path, children }) {
   const [panel, setPanel] = useState(null)
   const [loading, setLoading] = useState(true)
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(MENU_KEY) === 'hidden' } catch { return false } })
-  const label = portal.nav.find((n) => n.path === path)?.label ?? (path === '/class' ? 'Class workspace' : path === '/questions' ? 'Question bank' : 'Page not found')
-  const here = path === '/class' ? '/classes' : path === '/questions' ? '/assessments' : path
+  const label = portal.nav.find((n) => n.path === path)?.label ?? (path === '/class' ? 'Class workspace' : path === '/questions' ? 'Question bank' : path === '/create-class' ? 'Create class' : 'Page not found')
+  const here = path === '/class' || path === '/create-class' ? '/classes' : path === '/questions' ? '/assessments' : path
 
   useEffect(() => { document.title = `${label}: ${portal.title}, ${tenant.name}` }, [label, portal])
   /* stands in for the wait a real request will have */
+  useEffect(() => { settleExpired() }, [])
   useEffect(() => { const t = setTimeout(() => setLoading(false), 250); return () => clearTimeout(t) }, [])
 
   const toggle = () => {
@@ -38,7 +39,9 @@ export default function TeacherShell({ portal, base, path, children }) {
     const url = (tab) => `${base}/class?id=${c.id}&tab=${tab}`
     const risk = active(c).filter((s) => riskReasons(c, s.id).length).length
     const queries = c.posts.filter((p) => p.type === 'discussion' && !p.resolved && !p.replies.length).length
+    const joining = (c.requests ?? []).filter((r) => r.status === 'pending').length
     return [
+      ...(joining ? [{ key: `${c.id}j`, href: url('students'), title: `${joining} request${joining > 1 ? 's' : ''} to join`, body: c.subject }] : []),
       ...(data.profile.prefs.submissions ? toMark(c).map((x) => ({ key: x.id, href: url(x.tab), title: `${x.count} to mark: ${x.title}`, body: c.subject })) : []),
       ...(data.profile.prefs.queries && queries ? [{ key: `${c.id}q`, href: url('forum'), title: `${queries} unanswered question${queries > 1 ? 's' : ''}`, body: c.subject }] : []),
       ...(data.profile.prefs.attendance && risk ? [{ key: `${c.id}r`, href: url('performance'), title: `${risk} students need support`, body: c.subject }] : []),

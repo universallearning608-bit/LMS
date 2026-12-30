@@ -202,6 +202,7 @@ export default function Content({ cls }) {
                                     <span className="block truncate text-sm font-semibold">{it.title}</span>
                                     <span className="block truncate text-xs text-night/55">
                                       {TYPES[it.type].label}
+                                      {it.linkId && ', linked to Content Bank'}
                                       {status === 'scheduled' && `, opens ${niceWhen(it.publishAt)}`}
                                       {need && `, after “${need.title}”`}
                                       {status === 'published' && m.published && students.length > 0 && `, opened by ${opened} of ${students.length}`}

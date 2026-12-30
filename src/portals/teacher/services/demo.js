@@ -40,6 +40,9 @@ export function simulateAttempts(classId, examId) {
         const wrong = (i + n) % 4 === 0
         if (q.type === 'mcq' || q.type === 'tf') return [q.id, wrong ? (q.answer + 1) % q.options.length : q.answer]
         if (q.type === 'blank') return [q.id, wrong ? 'not sure' : String(q.answer).split('|')[0]]
+        if (q.type === 'multi') return [q.id, wrong ? q.options.map((_, k) => k).filter((k) => !q.answer.includes(k)).slice(0, 1) : q.answer]
+        if (q.type === 'numerical') return [q.id, String(Number(q.answer) + (wrong ? 1 + Number(q.tolerance || 0) : 0))]
+        if (q.type === 'matching') return [q.id, q.pairs.map((p, k) => (wrong ? q.pairs[(k + 1) % q.pairs.length].right : p.right))]
         return [q.id, 'Sample written answer for this question.']
       }))
       e.work[s.id] = { answers, manual: {}, at: new Date().toISOString() }

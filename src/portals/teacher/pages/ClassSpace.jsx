@@ -11,6 +11,7 @@ import Announcements from './class/Announcements'
 import Assignments from './class/Assignments'
 import Attendance from './class/Attendance'
 import Content from './class/Content'
+import Curriculum from './class/Curriculum'
 import Discussion from './class/Discussion'
 import Exams from './class/Exams'
 import Overview from './class/Overview'
@@ -19,7 +20,7 @@ import Settings from './class/Settings'
 import Students from './class/Students'
 
 const tabs = [
-  ['overview', 'Overview', Overview], ['students', 'Students', Students], ['timetable', 'Timetable', Timetable], ['materials', 'Course materials', Content], ['assignments', 'Assignments', Assignments],
+  ['overview', 'Overview', Overview], ['curriculum', 'Curriculum', Curriculum], ['students', 'Students', Students], ['timetable', 'Timetable', Timetable], ['materials', 'Course materials', Content], ['assignments', 'Assignments', Assignments],
   ['assessments', 'Quizzes and exams', Exams], ['attendance', 'Attendance', Attendance], ['announcements', 'Announcements', Announcements],
   ['forum', 'Discussion forum', Discussion], ['performance', 'Grades and performance', Performance], ['settings', 'Class settings', Settings],
 ]

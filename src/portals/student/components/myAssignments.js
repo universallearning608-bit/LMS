@@ -1,5 +1,5 @@
 /* What faculty have published for the signed-in student, with where each one stands. */
-import { blocked, groupOf, statusOf } from '../../../assignments/model'
+import { blocked, dueFor, groupOf, statusOf } from '../../../assignments/model'
 import { nowLocal } from '../../teacher/lib/grades'
 import { useData } from '../../teacher/services/teacherApi'
 import { student } from '../data'
@@ -12,9 +12,9 @@ export function useMyAssignments() {
     if (!me) return []
     return c.assignments.filter((a) => a.published && !(a.publishAt > nowLocal())).map((a) => {
       const w = a.work[me.id]
-      const status = statusOf(a, w)
-      const reason = blocked(a, w)
-      return { key: `${c.id}:${a.id}`, c, a, sid: me.id, w, draft: a.drafts[groupOf(c, a, me.id)[0]], status, reason, todo: status === 'Pending' && !reason }
+      const status = statusOf(a, w, me.id)
+      const reason = blocked(a, w, me.id)
+      return { key: `${c.id}:${a.id}`, due: dueFor(a, me.id), c, a, sid: me.id, w, draft: a.drafts[groupOf(c, a, me.id)[0]], status, reason, todo: status === 'Pending' && !reason }
     })
-  }).sort((x, y) => x.a.due.localeCompare(y.a.due))
+  }).sort((x, y) => x.due.localeCompare(y.due))
 }

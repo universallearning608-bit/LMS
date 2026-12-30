@@ -9,7 +9,7 @@ import { Stats, Table, note } from '../kit'
 import { STATUS, isMarked } from '../attendance/model'
 
 export const rosterRows = (cls) => [['Name', 'Roll number', 'Registration ID', 'Email', 'Enrolment', 'Attendance %', 'Marks %', 'Grade'],
-  ...cls.students.map((s) => { const t = total(cls, s.id); return [s.name, s.register, s.regId ?? '', s.email, ENROLMENT[s.status]?.[0] ?? s.status, attendance(cls, s.id).percent ?? '', t ?? '', t == null ? '' : gradeLetter(t)] })]
+  ...cls.students.map((s) => { const t = total(cls, s.id); return [s.name, s.register, s.regId ?? '', s.email, ENROLMENT[s.status]?.[0] ?? s.status, attendance(cls, s.id).percent ?? '', t ?? '', t == null ? '' : gradeLetter(t, cls)] })]
 
 export default function ClassRecords({ cls, onClose }) {
   const sessions = cls.sessions.filter((s) => s.status !== 'cancelled' && isMarked(s)).sort((a, b) => b.date.localeCompare(a.date))
@@ -28,7 +28,7 @@ export default function ClassRecords({ cls, onClose }) {
           const a = attendance(cls, s.id).percent
           const t = total(cls, s.id)
           const [state] = ENROLMENT[s.status] ?? ENROLMENT.withdrawn
-          return { key: s.id, sort: [s.name, s.register, state, a ?? -1, t ?? -1], cells: [s.name, s.register, state, a == null ? '-' : `${a}%`, t == null ? '-' : `${t}% (${gradeLetter(t)})`] }
+          return { key: s.id, sort: [s.name, s.register, state, a ?? -1, t ?? -1], cells: [s.name, s.register, state, a == null ? '-' : `${a}%`, t == null ? '-' : `${t}% (${gradeLetter(t, cls)})`] }
         })} />
       {[['Attendance record', sessions.map((s) => [s.id, `${niceDate(s.date)}${s.start ? `, ${s.start}` : ''}`, STATUS.map(([code, name]) => `${Object.values(s.marks).filter((m) => m === code).length} ${name.toLowerCase()}`).join(', ')])],
         ['Assignments', cls.assignments.map((a) => [a.id, a.title, `${Object.keys(a.work).length} submissions`])],

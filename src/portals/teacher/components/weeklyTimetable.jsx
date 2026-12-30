@@ -14,7 +14,7 @@ import { days, deliveries, shift, types, weekday } from './sessionForm'
 const thisMonday = () => shift(today(), -((new Date().getDay() + 6) % 7))
 const at = (slot) => `${slot.day} ${slot.start}`
 
-/* Makes the dated sessions from this week onwards agree with cls.weekly. Sessions with attendance,
+/* Makes the dated sessions from this week onwards agree with cls.weekly. Sessions with attendance or a diary entry,
    cancellations and one-off changes are left as the teacher made them. */
 export function syncWeekly(cls, holidays) {
   if (!cls.weekly) return
@@ -25,7 +25,7 @@ export function syncWeekly(cls, holidays) {
     for (const slot of cls.weekly) if (slot.day === weekday(date)) wanted.set(`${date} ${slot.start}`, { date, slot })
   }
   cls.sessions = cls.sessions.filter((s) => {
-    if (!s.slotKey || s.slotKey < from || Object.keys(s.marks).length) { wanted.delete(s.slotKey); return true }
+    if (!s.slotKey || s.slotKey < from || Object.keys(s.marks).length || cls.diary?.some((e) => e.sessionId === s.id)) { wanted.delete(s.slotKey); return true }
     const match = wanted.get(s.slotKey)
     if (!match) return false
     wanted.delete(s.slotKey)

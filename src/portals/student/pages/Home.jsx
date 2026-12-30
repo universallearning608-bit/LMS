@@ -3,7 +3,9 @@ import { useState } from 'react'
 import CourseCover, { colours } from '../components/CourseCover'
 import MyClasses from '../components/MyClasses'
 import { Button, ring } from '../components/ui'
-import { courses, enrolled, events, exams, fees, next, percent, results, sgpa, student, today, week } from '../data'
+import { dueFor } from '../../../assignments/model'
+import { useMyResults } from '../components/myResults'
+import { courses, enrolled, events, exams, fees, next, percent, sgpa, student, today, week } from '../data'
 import { useMyMessages } from '../components/myMessages'
 import { listTime, preview } from '../../../messaging/model'
 import NoticeBoard from '../components/NoticeBoard'
@@ -44,17 +46,18 @@ function Figure({ href, name, value, note, warn, children }) {
 export default function Home() {
   const [joined, setJoined] = useState(false)
   const due = useMyAssignments().filter((r) => r.todo)
-  const tomorrow = due.filter((r) => daysLeft(r.a.due.slice(0, 10)) === 1).length
+  const tomorrow = due.filter((r) => daysLeft(r.due.slice(0, 10)) === 1).length
   const { subjects, overall, low } = useMyAttendance()
-  const scored = results.reduce((n, r) => n + r.internal, 0)
-  const max = results.reduce((n, r) => n + r.max, 0)
+  const marks = useMyResults()
+  const scored = Math.round(marks.reduce((n, r) => n + r.got, 0) * 100) / 100
+  const max = marks.reduce((n, r) => n + r.outOf, 0)
   const asked = useMyMessages().list.find((t) => t.unread)
 
   const [, nextId, room] = week[today].find(([time]) => time === next)
   const nextClass = course(nextId)
 
   const actions = [
-    ...due.slice(0, 2).map(({ key, c, a }) => ({ href: `/student/assignments?item=${key}`, icon: FileText, title: a.title, detail: `${c.subject}, ${a.max} marks`, when: daysLeft(a.due.slice(0, 10)) < 0 ? 'Late' : inDays(daysLeft(a.due.slice(0, 10))), urgent: daysLeft(a.due.slice(0, 10)) <= 1 })),
+    ...due.slice(0, 2).map(({ key, c, a, sid }) => ({ href: `/student/assignments?item=${key}`, icon: FileText, title: a.title, detail: `${c.subject}, ${a.max} marks`, when: daysLeft(dueFor(a, sid).slice(0, 10)) < 0 ? 'Late' : inDays(daysLeft(dueFor(a, sid).slice(0, 10))), urgent: daysLeft(dueFor(a, sid).slice(0, 10)) <= 1 })),
     { href: '/student/fees', icon: Wallet, title: `Pay ${fees.due.title.toLowerCase()}`, detail: `₹${fees.due.amount.toLocaleString('en-IN')}, by ${fees.due.by}`, when: 'In 2 days' },
     ...(asked ? [{ href: `/student/messages?to=${asked.key}`, icon: MessageCircle, title: `Reply to ${asked.name}`, detail: preview(asked.last), when: listTime(asked.last.at) }] : []),
   ]
@@ -76,7 +79,7 @@ export default function Home() {
             {subjects.map((c) => <span key={c.id} className={`w-1.5 rounded-full ${c.percent < 75 ? 'bg-rotation-2' : 'bg-mint-deep'}`} style={{ height: `${Math.max(8, (c.percent - 50) * 2)}%` }} />)}
           </span>
         </Figure>
-        <Figure href="/student/results" name="Internal marks" value={`${Math.round((scored / max) * 100)}%`} note={`${scored} of ${max} so far`}>
+        <Figure href="/student/results" name="Released marks" value={max ? `${Math.round((scored / max) * 100)}%` : '-'} note={`${scored} of ${max} so far`}>
           <svg aria-hidden viewBox="0 0 60 40" className="h-10 w-15 shrink-0 text-night max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points={sgpa.map(([, value], i) => `${3 + i * 18},${36 - (value - 7.8) * 38}`).join(' ')} />
           </svg>

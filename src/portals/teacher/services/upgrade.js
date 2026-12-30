@@ -1,6 +1,7 @@
 /* Brings saved data up to the current shape without losing anything the teacher has entered.
    The student portal reads this data too, so existing field names must not change. */
-import { faculty, tenant } from './tenant'
+import { educators, faculty, tenant } from './tenant'
+import { addContentBank } from '../../../contentbank/sample'
 import { moreSample } from './seed'
 import { years } from '../lib/classes'
 import { addAnnouncements } from '../../../announcements/sample'
@@ -9,6 +10,8 @@ import { addContent } from '../../../content/sample'
 import { addAttendance } from '../components/attendance/sample'
 import { addAssignments } from '../../../assignments/sample'
 import { addAssessments } from '../../../assessments/sample'
+import { addCurricula, addOutcomeMapping } from '../../../curriculum/sample'
+import { addTeaching } from '../../../teaching/sample'
 
 export const VERSION = 3
 
@@ -70,7 +73,44 @@ export function upgrade(data) {
   if (!data.att) { addAttendance(data); data.att = 1 }
   if (!data.ann) { addAnnouncements(data); data.ann = 1 }
   if (!data.chat) { addChats(data); data.chat = 1 }
+  if (!data.curr) { addCurricula(data); data.curr = 1 }
+  /* CLOs, programme outcomes and several documents per curriculum */
+  if (!data.obe) { addOutcomeMapping(data); data.obe = 1 }
+  if (!data.teach) { addTeaching(data); data.teach = 1 }
+  /* the Content Bank; questions already in the bank become this teacher's, private */
+  if (!data.cbank) { addContentBank(data, { faculty, tenant, educators }); data.cbank = 1 }
+  if (!data.grading) { addGrading(data); data.grading = 1 }
   return data
+}
+
+/* Late rules, exam controls, activity logs, mark history and reusable rubrics. Only missing fields are filled in. */
+function addGrading(data) {
+  const level = (id, name, points, description) => ({ id, name, points, description })
+  const levels = (max) => [level('l1', 'Excellent', max, 'Complete and well argued.'), level('l2', 'Good', Math.round(max * 7) / 10, 'Mostly complete.'), level('l3', 'Needs work', Math.round(max * 4) / 10, 'Key points are missing.')]
+  data.rubrics ??= [{ id: 'rt-report', name: 'Written report', criteria: [{ id: 'c1', name: 'Understanding', max: 10, levels: levels(10) }, { id: 'c2', name: 'Examples', max: 5, levels: levels(5) }, { id: 'c3', name: 'Presentation', max: 5, levels: levels(5) }] }]
+  for (const c of data.classes) {
+    c.adjust ??= {}
+    c.history ??= []
+    for (const a of c.assignments) {
+      a.ext ??= {}
+      a.cutoff ??= ''
+      a.grace ??= 0
+      a.penalty ??= 0
+      a.penaltyPer ??= 'day'
+      if (a.id === 'as-case') for (const r of a.rubric ?? []) if (!r.levels?.length) r.levels = levels(r.max)
+      if (a.id === 'as-lab' && !a.penalty) Object.assign(a, { grace: 2, penalty: 10 })
+    }
+    for (const e of c.exams) {
+      e.allowResume ??= true
+      e.maxResumes ??= 3
+      e.noBack ??= false
+      e.code ??= e.id === 'as-mid' ? 'DSA4MID' : ''
+      e.pools ??= []
+      e.events ??= {}
+      e.extra ??= {}
+      e.until ??= {}
+    }
+  }
 }
 
 function toVersion(data) {

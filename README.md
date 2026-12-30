@@ -46,6 +46,14 @@ Needs a server before real use: sign-in and accounts, delivery of email and noti
 submissions and exam attempts, plagiarism checks, SCORM/H5P playback, Zoom/Meet/Teams and SIS/ERP/payroll
 integrations, scheduled reports, encryption and backups.
 
+## Curriculum and creating a class
+`/teacher/create-class` is a four-step flow: class details, curriculum (typed, uploaded or reused), students, review. Each class has its own curriculum (`cls.curriculum`): one draft and a list of published versions that are never edited. Faculty manage it in the class's Curriculum tab, where assignments, quizzes and timetable sessions can be linked to units. Students see the latest published version at `/student/curriculum`, opened from a class card, and can join classes by code. Shared code is in `src/curriculum/`. Uploaded documents (several PDF, DOCX or XLSX files per curriculum) stay in this browser and their text is not read into the sections.
+
+A curriculum also carries outcome-based education (OBE) mapping: CLOs with Bloom levels, POs and PSOs, the CLO–PO/PSO matrix (0 to 3), CLO links on units, topics, subtopics and assessments, and a Word mapping report. Sample institution POs and PSOs are in `curriculum/obe.js`. Students see the published version and its documents under Curriculum & Syllabus, for classes they are enrolled in only; until there is a server that is a screen rule, not access control.
+
+## Lesson plans and teaching diary
+Faculty use `/teacher/teaching` (Weekly Planner, Teaching Diary, Curriculum Progress, Reports); students see `/student/diary`. A plan or diary entry belongs to one timetable session and points at topics of the class's published curriculum, so dates and topics are not entered twice. A topic is behind when its planned date has passed and no diary entry marks it covered. Students see published entries only, without reasons, observations, engagement or remarks; until there is a server, that is a screen rule and the data is still in the browser. "Save as PDF" uses the browser's print box. Shared code is in `src/teaching/`.
+
 ## Course materials and learning
 Faculty pick a class at `/teacher/materials`, then build units, modules (weeks), topics and content: notes,
 video lessons, resources, interactive activities and discussions (tests live in Quizzes and exams). Students use `/student/learn`.
@@ -106,3 +114,21 @@ Prof. R. Nair's chat exists only on the student side; presence (online or offlin
 ## Live classes
 
 `/teacher/live-classes`: choose a class, then schedule an online class with a meeting link. It is stored as an online session, so it also shows in the timetable and attendance, and students of a published class see it at `/student/live-classes`.
+
+## Independent courses
+
+Self-contained courses that are not tied to a class or section (frontend only, saved in this browser under `learnivora-courses-v1`).
+
+- Faculty: `/teacher/independent-courses`. Create, edit, duplicate, preview, publish, unpublish, archive; five-step studio with autosave; manage learners, marking, questions, announcements and versions.
+- Students: `/student/course-gallery`. Browse, filter, enrol, learn, take assessments, save lessons and get a certificate.
+- Public courses go through "Under review"; the reviewer is simulated by buttons on the last studio step. Paid courses show a price only.
+- Shared code is in `src/courses/`. Course Materials and class enrolments are unaffected.
+
+## Content bank
+
+`/teacher/content-bank` is the educator's library of reusable resources, questions and collections. Front end only.
+
+- **It publishes nothing.** Course materials imports from it (independent or linked copy) and can save into it; anything added from the bank arrives as a draft.
+- **One question store.** `data.bank` is the Question Repository here and the Question bank under Quizzes and exams (`/teacher/questions` shows the same screen). Examinations take their own copy of each question.
+- **Where things live.** Rules in `src/contentbank/model.js`, actions in `portals/teacher/services/contentBank.js`, records in the faculty store (`resources`, `folders`, `collections`, `bank`), uploaded files in IndexedDB.
+- **For the backend.** Ownership, sharing, institution isolation and storage limits are only applied on screen; a server must enforce them. Colleagues (`educators` in `tenant.js`) and their shared material are sample data.

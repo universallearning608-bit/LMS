@@ -4,16 +4,20 @@ import { useState } from 'react'
 import Brief from '../../../assignments/Brief'
 import { FileList } from '../../../assignments/Files'
 import Modal from '../../../assignments/Modal'
-import { TONE, acceptOf, fileProblem, formatNames, groupNumber, groupOf, handIn, isReleased } from '../../../assignments/model'
+import { TONE, acceptOf, fileProblem, formatNames, graceEnd, groupNumber, groupOf, handIn, isLate, isReleased, penaltyMarks, penaltyPercent } from '../../../assignments/model'
+import { RubricView } from '../../../components/grading/Rubric'
 import { Chip, field } from '../../teacher/components/kit'
-import { niceWhen, nowLocal } from '../../teacher/lib/grades'
+import { finalMark, gradeItems, moderationFor, niceWhen, nowLocal } from '../../teacher/lib/grades'
 import { saveFile, updateClass } from '../../teacher/services/teacherApi'
 import { useMyAssignments } from '../components/myAssignments'
 import { Button, ring } from '../components/ui'
 import { student } from '../data'
+import { toast } from '../../teacher/services/notify'
 
 const STATUSES = ['All', 'Pending', 'Submitted', 'Late', 'Under Evaluation', 'Evaluated']
 const Box = ({ title, children }) => <section className="space-y-3 rounded-3xl border border-night/8 bg-white p-5">{title && <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>}{children}</section>
+
+const finalOf = ({ c, a, sid }) => { const item = gradeItems(c).find((i) => i.id === a.id); return item ? finalMark(c, item, sid) : null }
 
 export default function Assignments() {
   const rows = useMyAssignments()
@@ -46,12 +50,12 @@ export default function Assignments() {
               <span className="min-w-0 flex-1 basis-60">
                 <span className="block font-semibold">{r.a.title}</span>
                 <span className="block text-xs text-night/55">{r.c.subject}, {r.a.kind.toLowerCase()}, {r.a.max} marks</span>
-                <span className="block text-xs text-night/55">Due {niceWhen(r.a.due)}{r.w && `, submitted ${niceWhen(r.w.at)}`}</span>
+                <span className="block text-xs text-night/55">Due {niceWhen(r.due)}{r.due !== r.a.due && ' (extended)'}{r.w && `, submitted ${niceWhen(r.w.at)}`}</span>
               </span>
               {r.w?.returned && <Chip tone="warn">Resubmission asked</Chip>}
               {r.draft && !r.w && <Chip>Draft saved</Chip>}
               {r.status === 'Pending' && r.reason && <Chip tone="bad">Closed</Chip>}
-              {r.status === 'Evaluated' && <span className="font-display text-lg font-bold tabular-nums">{r.w.marks}/{r.a.max}</span>}
+              {r.status === 'Evaluated' && <span className="font-display text-lg font-bold tabular-nums">{finalOf(r)}/{r.a.max}</span>}
               <Chip tone={TONE[r.status]}>{r.status}</Chip>
             </button>
           </li>
@@ -69,6 +73,8 @@ function Detail({ row, back }) {
   const released = isReleased(w)
   const members = a.group ? groupOf(c, a, sid).map((id) => c.students.find((s) => s.id === id)?.name) : []
   const writing = !reason && (!w || w.returned || editing || draft)
+  const off = w && released ? penaltyMarks(a, w, sid) : 0
+  const moderated = moderationFor(c, a.id, sid)
 
   return (
     <div className="mx-auto max-w-4xl space-y-3">
@@ -80,6 +86,7 @@ function Detail({ row, back }) {
         </div>
         {members.length > 0 && <p className="rounded-2xl bg-mint/25 px-4 py-2.5 text-sm">Group {groupNumber(c, a, sid)}: {members.join(', ')}. One member submits for everyone.</p>}
         <Brief a={a} />
+        {row.due !== a.due && <p className="rounded-2xl bg-sky/30 px-4 py-2.5 text-sm">Your deadline is extended to <strong>{niceWhen(row.due)}</strong>.</p>}
       </Box>
 
       {w?.returned && (
@@ -91,19 +98,25 @@ function Detail({ row, back }) {
 
       {released && !w.returned && (
         <Box title="Result">
-          <p className="font-display text-4xl font-bold tracking-tight tabular-nums">{w.marks}<span className="text-lg text-night/40"> / {a.max}</span></p>
-          {w.scores && a.rubric.length > 0 && <ul className="divide-y divide-night/8 text-sm">{a.rubric.map((r) => <li key={r.id} className="flex justify-between py-1.5"><span>{r.name}</span><span className="font-semibold tabular-nums">{w.scores[r.id]} of {r.max}</span></li>)}</ul>}
+          <p className="font-display text-4xl font-bold tracking-tight tabular-nums">{finalOf(row)}<span className="text-lg text-night/40"> / {a.max}</span></p>
+          {(off > 0 || moderated !== 0) && <p className="text-sm text-night/65">Marked {w.marks}{off > 0 && `, late penalty −${off} (${penaltyPercent(a, w, sid)}%)`}{moderated !== 0 && `, moderation ${moderated > 0 ? '+' : ''}${moderated}`}.</p>}
+          {w.scores && a.rubric.length > 0 && <RubricView rubric={a.rubric} scores={w.scores} />}
           <div><h3 className="text-sm font-semibold">Teacher’s feedback</h3><p className="text-sm whitespace-pre-wrap text-night/75">{w.feedback || 'No written feedback.'}</p></div>
         </Box>
       )}
 
       {w && (
         <Box title="Your submission">
-          <p className="flex items-center gap-2 text-sm font-medium"><CheckCircle2 size={18} aria-hidden className="text-mint-deep" /> {receipt ? 'Submission received' : 'Submitted'} {niceWhen(w.at)}{w.at > a.due && ' (late)'}</p>
+          <p className="flex items-center gap-2 text-sm font-medium"><CheckCircle2 size={18} aria-hidden className="text-mint-deep" /> {receipt ? 'Submission received' : 'Submitted'} {niceWhen(w.at)}{isLate(a, w, sid) && ' (late)'}</p>
           <p className="text-xs text-night/50">Attempt {w.attempt ?? 1} of {a.attempts}{w.ref && `, reference ${w.ref}`}{w.by && w.by !== sid && `, submitted by ${c.students.find((s) => s.id === w.by)?.name}`}</p>
           <FileList files={w.files ?? []} notes={released || w.returned ? w.annotations : {}} />
           {(released || w.returned) && Object.values(w.annotations ?? {}).some((n) => n.length) && <p className="text-xs text-night/55">Preview a file to see your teacher’s notes on it.</p>}
           {w.text && <p className="rounded-2xl bg-night/5 px-4 py-3 text-sm whitespace-pre-wrap">{w.text}</p>}
+          {w.history?.length > 0 && (
+            <details className="text-sm"><summary className="cursor-pointer font-medium">Earlier attempts ({w.history.length})</summary>
+              <ul className="mt-2 space-y-2">{w.history.map((h, i) => <li key={i} className="rounded-2xl border border-night/10 p-3"><p className="text-night/55">Attempt {i + 1}, {niceWhen(h.at)}{h.returned && `, returned: ${h.returned}`}</p><FileList files={h.files ?? []} /></li>)}</ul>
+            </details>
+          )}
           {!writing && !reason && <Button variant="light" onClick={() => setEditing(true)}>Revise and resubmit</Button>}
         </Box>
       )}
@@ -127,7 +140,7 @@ function Form({ row, onDone }) {
   const takesFiles = a.mode !== 'text'
   const value = { text: takesText ? text.trim() : '', files: takesFiles ? files : [] }
   const ready = !busy && (value.text || value.files.length)
-  const late = nowLocal() > a.due
+  const late = nowLocal() > graceEnd(a, sid)
 
   const save = (next) => updateClass(c.id, (cls) => { const x = cls.assignments.find((y) => y.id === a.id); x.drafts[groupOf(cls, x, sid)[0]] = { ...next, savedAt: nowLocal() } })
   const add = async (e) => {
@@ -144,14 +157,17 @@ function Form({ row, onDone }) {
     setBusy(false)
   }
   const submit = () => {
-    updateClass(c.id, (cls) => handIn(cls, cls.assignments.find((y) => y.id === a.id), sid, value), `Submitted “${a.title}”`)
+    let accepted = false
+    updateClass(c.id, (cls) => { accepted = handIn(cls, cls.assignments.find((y) => y.id === a.id), sid, value) })
     setAsking(false)
+    if (!accepted) return toast('This can no longer be submitted. Check the attempt limit and the deadline.', 'bad')
+    updateClass(c.id, () => {}, `Submitted “${a.title}”`)
     onDone()
   }
 
   return (
     <Box title={w ? 'Submit again' : 'Your work'}>
-      {late && <p className="rounded-2xl bg-warning/20 px-4 py-2.5 text-sm">The deadline has passed. This will be marked as late.</p>}
+      {late && <p className="rounded-2xl bg-warning/20 px-4 py-2.5 text-sm">The deadline has passed. This will be marked as late.{a.penalty > 0 && ` Late penalty: ${a.penalty}% of the marks ${a.penaltyPer === 'day' ? 'for each day' : 'once'}.`}</p>}
       {takesText && <label className="block text-sm font-medium">Written response<textarea rows={8} value={text} onChange={(e) => { setText(e.target.value); setDirty(true) }} className={`${field} !h-auto py-3`} /></label>}
       {takesFiles && (
         <>

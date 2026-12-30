@@ -32,7 +32,7 @@ export default function Timetable({ cls }) {
     const off = s.status === 'cancelled'
     if (off || (await confirm(`Cancel ${sessionName(s)}?`, `${niceDate(s.date)} at ${s.start}. You can restore it.`, 'Cancel session'))) change(s, (x) => { x.status = off ? 'scheduled' : 'cancelled' }, `${off ? 'Restored' : 'Cancelled'} ${sessionName(s)} on ${niceDate(s.date)}`)
   }
-  const removeSeries = async (s) => await confirm('Delete the rest of this series?', `Sessions from ${niceDate(s.date)} without attendance are removed.`, 'Delete sessions') && updateClass(s.cls.id, (c) => { c.sessions = c.sessions.filter((x) => !(x.seriesId === s.seriesId && x.date >= s.date && !Object.keys(x.marks).length)) }, 'Deleted a recurring series')
+  const removeSeries = async (s) => await confirm('Delete the rest of this series?', `Sessions from ${niceDate(s.date)} without attendance are removed.`, 'Delete sessions') && updateClass(s.cls.id, (c) => { c.sessions = c.sessions.filter((x) => !(x.seriesId === s.seriesId && x.date >= s.date && !Object.keys(x.marks).length && !c.diary?.some((e) => e.sessionId === x.id))) }, 'Deleted a recurring series')
 
   return (
     <div className="space-y-4">
@@ -77,6 +77,7 @@ export default function Timetable({ cls }) {
                       {!off && s.link && s.delivery !== 'In-person' && <a className={link} href={s.link} target="_blank" rel="noreferrer"><Video size={13} className="mr-1 inline" aria-hidden />Join</a>}
                       {s.recording && <a className={link} href={s.recording} target="_blank" rel="noreferrer">Recording</a>}
                       {!off && s.date <= today() && <a className={link} href={`/teacher/class?id=${s.cls.id}&tab=attendance&session=${s.id}`}>Attendance</a>}
+                      {!off && <a className={link} href={`/teacher/teaching?class=${s.cls.id}&tab=${s.date <= today() ? 'diary' : 'planner'}&session=${s.id}`}>{s.date <= today() ? 'Diary' : 'Lesson plan'}</a>}
                       <button type="button" className={link} onClick={() => setPanel({ type: 'session', session: s })}>Edit</button>
                       <button type="button" className={link} onClick={() => cancel(s)}>{off ? 'Restore' : 'Cancel'}</button>
                       {s.seriesId && !s.slotKey && <button type="button" className={link} onClick={() => removeSeries(s)}>Delete series</button>}

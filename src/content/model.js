@@ -45,8 +45,11 @@ export function problem(item) {
 }
 
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-export const autoMarked = (q) => q.type === 'mcq' || q.type === 'tf' || q.type === 'blank'
+export const autoMarked = (q) => ['mcq', 'multi', 'tf', 'blank', 'numerical', 'matching'].includes(q.type)
 export function correct(q, answer) {
+  if (q.type === 'multi') return Array.isArray(answer) && answer.length === q.answer.length && q.answer.every((i) => answer.includes(i))
+  if (q.type === 'numerical') return String(answer ?? '').trim() !== '' && Math.abs(Number(answer) - Number(q.answer)) <= Number(q.tolerance || 0) + 1e-9
+  if (q.type === 'matching') return Array.isArray(answer) && q.pairs.every((p, i) => answer[i] === p.right)
   if (q.type === 'blank') return String(q.answer).split('|').some((a) => norm(a) === norm(answer))
   return answer === q.answer
 }

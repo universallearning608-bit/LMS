@@ -1,6 +1,7 @@
 import { Bell, CalendarCheck, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Logo from '../../../landing/Logo'
+import { settleExpired } from '../../teacher/services/teacherApi'
 import { notices, student } from '../data'
 import { useMyAnnouncements } from './myAnnouncements'
 import { useMyAttendance } from './myAttendance'
@@ -19,7 +20,8 @@ export default function StudentShell({ portal, base, path, college, children }) 
   const { overall } = useMyAttendance()
   const announced = useMyAnnouncements()
   const chats = useMyMessages()
-  const current = portal.nav.find((item) => item.path === path) ?? (path === '/profile' ? { label: 'My profile' } : null)
+  const titles = { '/profile': 'My profile', '/curriculum': 'Curriculum & Syllabus' }
+  const current = titles[path] ? { label: titles[path] } : portal.nav.find((item) => item.path === path)
   const [panel, setPanel] = useState(null) // 'notices' | 'menu'
   const [unread, setUnread] = useState(true)
   const [hidden, setHidden] = useState(startsHidden)
@@ -28,6 +30,7 @@ export default function StudentShell({ portal, base, path, college, children }) 
     try { localStorage.setItem(MENU_KEY, hidden ? 'shown' : 'hidden') } catch { /* blocked storage: lasts until the next page */ }
   }
 
+  useEffect(() => { settleExpired() }, [])
   useEffect(() => {
     document.title = `${current?.label ?? 'Not found'}: ${portal.title}, ${college.name}`
   }, [current, portal, college])

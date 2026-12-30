@@ -47,7 +47,11 @@ export default function SessionForm({ classes, session, initial = {}, onClose, o
       updateClass(cls.id, (c) => {
         for (const s of c.sessions) {
           if (s.id !== session.id && !(series && s.seriesId === session.seriesId && s.date > session.date)) continue
+          const before = s.movedFrom ?? { date: s.date, start: s.start }
           Object.assign(s, v, { edited: true, date: s.id === session.id ? v.date : shift(s.date, moved), status: 'scheduled' })
+          /* remembered so students can be told the lesson was rescheduled */
+          if (s.date === before.date && s.start === before.start) delete s.movedFrom
+          else s.movedFrom = before
           made.push({ ...s })
         }
       }, `Updated ${sessionName(v)} on ${niceDate(v.date)}`)

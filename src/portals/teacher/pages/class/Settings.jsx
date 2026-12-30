@@ -6,6 +6,7 @@ import { confirm, toast } from '../../services/notify'
 import { blankClass, fromTemplate, joinCode, update, updateClass, useData } from '../../services/teacherApi'
 import { classFields } from '../Classes'
 import { classTitle, group } from '../../lib/classes'
+import { BANDS, bandsOf } from '../../lib/grades'
 import { archive, askArchive, hasRecords, restore } from '../../lib/enrolment'
 
 export default function Settings({ cls }) {
@@ -36,12 +37,15 @@ export default function Settings({ cls }) {
       <Card>
         <Heading>Self-enrolment</Heading>
         <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-night" checked={cls.selfEnrol} onChange={() => updateClass(cls.id, (c) => { c.selfEnrol = !c.selfEnrol }, `Self-enrolment ${cls.selfEnrol ? 'off' : 'on'}`)} />Students can join with a class code</label>
+        {cls.selfEnrol && <label className="mt-2 flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-night" checked={Boolean(cls.approval)} onChange={() => updateClass(cls.id, (c) => { c.approval = !c.approval }, `Approval ${cls.approval ? 'off' : 'on'}`)} />I approve each request</label>}
+        <p className={`mt-3 ${note}`}>Prerequisites: {cls.prerequisites?.join('; ') || 'none'} <button type="button" className={`ml-2 ${link}`} onClick={() => setPanel('prerequisites')}>Edit</button></p>
         {cls.selfEnrol && <p className="mt-3 text-sm">Code <strong className="font-mono text-lg">{cls.joinCode}</strong> <button type="button" className={`ml-3 ${link}`} onClick={() => updateClass(cls.id, (c) => { c.joinCode = joinCode() }, 'Class code changed')}>New code</button></p>}
       </Card>
       <Card>
         <Heading>Grading and limits</Heading>
-        <p className={note}>Weights: assignments {r.weights.assignment}%, exams {r.weights.exam}%, attendance {r.weights.attendance}%. Pass mark {r.pass}%. Attendance needed {r.shortage}%. Files up to {cls.maxFileMB} MB, {cls.storageMB} MB in all.</p>
+        <p className={note}>Weights: assignments {r.weights.assignment}%, exams {r.weights.exam}%, attendance {r.weights.attendance}%. Grades: {bandsOf(cls).map(([g, min]) => `${g} from ${min}%`).join(', ')}, otherwise F. Pass mark {r.pass}%. Attendance needed {r.shortage}%. Files up to {cls.maxFileMB} MB, {cls.storageMB} MB in all.</p>
         <Button className="mt-3" variant="light" onClick={() => setPanel('rules')}>Change</Button>
+        <Button className="mt-3 ml-2" variant="light" onClick={() => setPanel('bands')}>Grade boundaries</Button>
       </Card>
       <Card>
         <Heading>Manage</Heading>
@@ -58,6 +62,13 @@ export default function Settings({ cls }) {
       </Card>
 
       {panel === 'details' && <FormDrawer title="Class details" initial={cls} fields={classFields(classes, cls.id)} onClose={() => setPanel(null)} onSubmit={(v) => updateClass(cls.id, (c) => Object.assign(c, v), 'Class details saved')} />}
+      {panel === 'prerequisites' && <FormDrawer title="Prerequisites" initial={{ text: (cls.prerequisites ?? []).join('\n') }} fields={[{ name: 'text', label: 'One per line', type: 'textarea' }]} onClose={() => setPanel(null)} onSubmit={({ text }) => updateClass(cls.id, (c) => { c.prerequisites = text.split('\n').map((x) => x.trim()).filter(Boolean) }, 'Prerequisites saved')} />}
+      {panel === 'bands' && (
+        <FormDrawer title="Grade boundaries" onClose={() => setPanel(null)}
+          initial={Object.fromEntries(bandsOf(cls))}
+          fields={BANDS.map(([g], i) => ({ name: g, label: `Lowest percentage for ${g}`, type: 'number', min: 0, max: 100, required: true, check: (v, all) => i > 0 && Number(v) >= Number(all[BANDS[i - 1][0]]) && `Must be below ${BANDS[i - 1][0]}.` }))}
+          onSubmit={(v) => updateClass(cls.id, (c) => { c.rules.bands = BANDS.map(([g]) => [g, v[g]]) }, 'Grade boundaries saved')} />
+      )}
       {panel === 'rules' && (
         <FormDrawer title="Grading and limits" onClose={() => setPanel(null)}
           initial={{ ...r.weights, pass: r.pass, shortage: r.shortage, maxFileMB: cls.maxFileMB, storageMB: cls.storageMB }}
