@@ -61,15 +61,20 @@ export default function TeacherShell({ portal, base, path, children }) {
       <Icon size={17} strokeWidth={1.8} aria-hidden className="group-aria-[current=page]:text-mint" />{text}
     </a>
   )
+  const signOut = (
+    <a href="/login" className="flex items-center gap-3 rounded-full px-3.5 py-1.5 text-sm text-ink/65 hover:bg-white/8 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mint">
+      <LogOut size={17} strokeWidth={1.8} aria-hidden />Sign out
+    </a>
+  )
   const menu = (
     <>
       {[...new Set(portal.nav.map((n) => n.group))].map((group) => (
         <div key={group} className="mb-2">
           <p className="px-3.5 pb-1 text-[11px] font-semibold tracking-wider text-ink/35 uppercase">{group}</p>
           {portal.nav.filter((n) => n.group === group).map(item)}
+          {group === 'Account' && signOut}
         </div>
       ))}
-      <a href="/login" className="flex items-center gap-3 rounded-full px-3.5 py-2 text-sm text-ink/65 hover:bg-white/8 hover:text-ink"><LogOut size={17} aria-hidden /> Sign out</a>
     </>
   )
   const brand = (

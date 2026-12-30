@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Logo from '../../../landing/Logo'
 import { settleExpired } from '../../teacher/services/teacherApi'
 import { notices, student } from '../data'
+import { useBadges } from '../services/badges'
 import { useMyAnnouncements } from './myAnnouncements'
 import { useMyAttendance } from './myAttendance'
 import { useMyMessages } from './myMessages'
@@ -10,7 +11,9 @@ import { preview } from '../../../messaging/model'
 import Backdrop from './Backdrop'
 import { Drawer, ring } from './ui'
 
-const phoneTabs = ['', '/courses', '/timetable', '/assignments']
+const phoneTabs = ['', '/courses', '/assignments', '/timetable']
+
+const Count = ({ n }) => n > 0 && <span className="absolute -top-2 -right-3 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rotation-2 px-1 text-[10px] leading-none font-bold text-night tabular-nums ring-2 ring-white">{n > 99 ? '99+' : n}<span className="sr-only"> new</span></span>
 const MENU_KEY = 'learnivora-student-menu'
 
 /* every page is a fresh load, so the choice is remembered in the browser */
@@ -20,6 +23,7 @@ export default function StudentShell({ portal, base, path, college, children }) 
   const { overall } = useMyAttendance()
   const announced = useMyAnnouncements()
   const chats = useMyMessages()
+  const badges = useBadges(path)
   const titles = { '/profile': 'My profile', '/curriculum': 'Curriculum & Syllabus' }
   const current = titles[path] ? { label: titles[path] } : portal.nav.find((item) => item.path === path)
   const [panel, setPanel] = useState(null) // 'notices' | 'menu'
@@ -37,7 +41,10 @@ export default function StudentShell({ portal, base, path, college, children }) 
 
   const item = ({ path: to, label, icon: Icon }, className) => (
     <a key={to} href={base + to} aria-current={to === path ? 'page' : undefined} className={`group ${className} ${ring}`}>
-      <Icon size={20} strokeWidth={1.7} aria-hidden className="group-aria-[current=page]:text-mint" />
+      <span className="relative">
+        <Icon size={20} strokeWidth={1.7} aria-hidden className="group-aria-[current=page]:text-mint" />
+        <Count n={badges[to]} />
+      </span>
       {label}
     </a>
   )
@@ -86,7 +93,7 @@ export default function StudentShell({ portal, base, path, college, children }) 
       <nav aria-label="Student menu" className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 rounded-3xl border border-night/8 bg-white p-1.5 shadow-[0_12px_32px_-12px_rgb(21_22_26/0.35)] lg:hidden">
         {phoneTabs.map((to) => item(portal.nav.find((n) => n.path === to), tile))}
         <button type="button" onClick={() => setPanel('menu')} className={`${tile} ${ring}`}>
-          <Menu size={20} strokeWidth={1.7} aria-hidden /> More
+          <span className="relative"><Menu size={20} strokeWidth={1.7} aria-hidden /><Count n={portal.nav.filter((n) => !phoneTabs.includes(n.path)).reduce((sum, n) => sum + (badges[n.path] ?? 0), 0)} /></span> More
         </button>
       </nav>
 

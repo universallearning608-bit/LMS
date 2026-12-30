@@ -1,4 +1,4 @@
-/* The Course Gallery and the learner's own courses. Separate from class enrolments under Courses. */
+/* The Course Gallery and the learner's own courses. Separate from class enrolments under Classes. */
 import { ArrowLeft, Bookmark, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Card, Progress, Tabs, ring } from '../../../components/portal/ui'

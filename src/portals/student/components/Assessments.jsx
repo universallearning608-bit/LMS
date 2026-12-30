@@ -12,7 +12,7 @@ import { Button, ring } from './ui'
 const Box = ({ children }) => <section className="space-y-4 rounded-3xl border border-night/8 bg-white p-5">{children}</section>
 
 /* where this student stands with one assessment */
-function standing(e, w, sid) {
+export function standing(e, w, sid) {
   const used = triesOf(w).length
   const now = nowLocal()
   if (w?.live) return { label: 'In progress', act: 'Resume', group: 0 }

@@ -1,6 +1,6 @@
 /* The student's assignments: read the task, download materials, save a draft, submit and see the result. */
 import { ArrowLeft, CheckCircle2, Upload } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Brief from '../../../assignments/Brief'
 import { FileList } from '../../../assignments/Files'
 import Modal from '../../../assignments/Modal'
@@ -10,8 +10,10 @@ import { Chip, field } from '../../teacher/components/kit'
 import { finalMark, gradeItems, moderationFor, niceWhen, nowLocal } from '../../teacher/lib/grades'
 import { saveFile, updateClass } from '../../teacher/services/teacherApi'
 import { useMyAssignments } from '../components/myAssignments'
-import { Button, ring } from '../components/ui'
-import { student } from '../data'
+import { useFresh } from '../services/badges'
+import { educatorOf } from '../services/learning'
+import { classTitle } from '../../teacher/lib/classes'
+import { Button, ring, tones } from '../components/ui'
 import { toast } from '../../teacher/services/notify'
 
 const STATUSES = ['All', 'Pending', 'Submitted', 'Late', 'Under Evaluation', 'Evaluated']
@@ -19,8 +21,15 @@ const Box = ({ title, children }) => <section className="space-y-3 rounded-3xl b
 
 const finalOf = ({ c, a, sid }) => { const item = gradeItems(c).find((i) => i.id === a.id); return item ? finalMark(c, item, sid) : null }
 
+const NewTag = () => <span className="rounded-full bg-rotation-2 px-2 py-0.5 text-[11px] font-bold text-night">New</span>
+const day = (at) => new Date(at)
+
 export default function Assignments() {
   const rows = useMyAssignments()
+  const unseen = useFresh()['/assignments'].map((x) => x.id).join()
+  /* the menu number clears on arrival; the assignments stay marked while the student is on this page */
+  const [marked, setMarked] = useState(() => unseen.split(','))
+  useEffect(() => { if (unseen) setMarked((m) => [...new Set([...m, ...unseen.split(',')])]) }, [unseen])
   const [openKey, setOpenKey] = useState(() => new URLSearchParams(window.location.search).get('item'))
   const [status, setStatus] = useState('All')
   const [classId, setClassId] = useState('')
@@ -29,38 +38,73 @@ export default function Assignments() {
 
   if (row) return <Detail key={row.key} row={row} back={() => go(null)} />
 
-  const classes = [...new Map(rows.map((r) => [r.c.id, r.c.subject]))]
+  const isNew = (r) => marked.includes(r.a.id)
+  const classes = [...new Map(rows.map((r) => [r.c.id, r.c]))]
   const list = rows.filter((r) => (!classId || r.c.id === classId) && (status === 'All' || r.status === status))
+  /* new first, then what still has to be handed in, then the rest; soonest deadline first within each */
+  const rank = (r) => (isNew(r) ? 0 : r.todo ? 1 : 2)
+  const groups = classes.map(([id, c]) => ({ id, c, rows: list.filter((r) => r.c.id === id).sort((a, b) => rank(a) - rank(b) || a.due.localeCompare(b.due)) }))
+    .filter((g) => g.rows.length).sort((a, b) => rank(a.rows[0]) - rank(b.rows[0]) || a.rows[0].due.localeCompare(b.rows[0].due))
+  const soon = new Date(Date.now() + 7 * 86400000)
+  const totals = [['New', rows.filter(isNew).length], ['To submit', rows.filter((r) => r.todo).length], ['Due in 7 days', rows.filter((r) => r.todo && day(r.due) >= new Date() && day(r.due) <= soon).length], ['Evaluated', rows.filter((r) => r.status === 'Evaluated').length]]
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap justify-between gap-x-4 text-sm text-night/55">
-        <p>{student.programme}, {student.semester}, {student.section}</p>
-        <p>{rows.filter((r) => r.todo).length} waiting to be handed in</p>
-      </div>
+    <div className="space-y-4">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {totals.map(([name, n]) => (
+          <div key={name} className={`flex flex-col-reverse rounded-3xl border p-4 ${name === 'New' && n ? 'border-rotation-2 bg-rotation-2/15' : 'border-night/8 bg-white'}`}>
+            <dt className="text-sm text-night/55">{name}</dt>
+            <dd className="font-display text-3xl font-semibold tabular-nums">{n}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Status" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-night/8 bg-white p-1">
           {STATUSES.map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className={`h-9 shrink-0 rounded-full px-4 text-sm text-night/60 aria-pressed:bg-night aria-pressed:text-ink ${ring}`}>{s} ({s === 'All' ? rows.length : rows.filter((r) => r.status === s).length})</button>)}
         </div>
-        <select aria-label="Class" value={classId} onChange={(e) => setClassId(e.target.value)} className={`${field} !mt-0 !w-auto`}><option value="">All classes</option>{classes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+        <select aria-label="Class" value={classId} onChange={(e) => setClassId(e.target.value)} className={`${field} !mt-0 !w-auto`}><option value="">All classes</option>{classes.map(([id, c]) => <option key={id} value={id}>{c.subject}</option>)}</select>
       </div>
-      <ul className="space-y-2">
-        {list.map((r) => (
-          <li key={r.key}>
-            <button type="button" onClick={() => go(r.key)} className={`flex w-full flex-wrap items-center gap-3 rounded-3xl border border-night/8 bg-white p-4 text-left hover:border-night/35 ${ring}`}>
-              <span className="min-w-0 flex-1 basis-60">
-                <span className="block font-semibold">{r.a.title}</span>
-                <span className="block text-xs text-night/55">{r.c.subject}, {r.a.kind.toLowerCase()}, {r.a.max} marks</span>
-                <span className="block text-xs text-night/55">Due {niceWhen(r.due)}{r.due !== r.a.due && ' (extended)'}{r.w && `, submitted ${niceWhen(r.w.at)}`}</span>
-              </span>
-              {r.w?.returned && <Chip tone="warn">Resubmission asked</Chip>}
-              {r.draft && !r.w && <Chip>Draft saved</Chip>}
-              {r.status === 'Pending' && r.reason && <Chip tone="bad">Closed</Chip>}
-              {r.status === 'Evaluated' && <span className="font-display text-lg font-bold tabular-nums">{finalOf(r)}/{r.a.max}</span>}
-              <Chip tone={TONE[r.status]}>{r.status}</Chip>
-            </button>
-          </li>
-        ))}
-      </ul>
+
+      {groups.map((g) => {
+        const teacher = educatorOf(g.c)
+        const fresh = g.rows.filter(isNew).length
+        return (
+          <section key={g.id} aria-label={g.c.subject} className="overflow-hidden rounded-3xl border border-night/8 bg-white">
+            <header className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${tones[g.c.tone]}`}>
+              <div className="min-w-0">
+                <h2 className="font-display text-lg font-semibold tracking-tight">{g.c.subject}</h2>
+                <p className="text-xs text-night/60">{g.c.code}, {classTitle(g.c)}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {fresh > 0 && <span className="rounded-full bg-night px-3 py-1 text-xs font-semibold text-ink">{fresh} new</span>}
+                <p className="text-sm"><span className="block font-semibold">{teacher.name}</span><span className="block text-xs text-night/60">{teacher.designation ?? teacher.department}</span></p>
+              </div>
+            </header>
+            <ul className="divide-y divide-night/8">
+              {g.rows.map((r) => (
+                <li key={r.key}>
+                  <button type="button" onClick={() => go(r.key)} className={`flex w-full flex-wrap items-center gap-x-4 gap-y-2 border-l-4 px-4 py-3.5 text-left hover:bg-night/4 ${isNew(r) ? 'border-l-rotation-2 bg-rotation-2/8' : 'border-l-transparent'} ${ring}`}>
+                    <span aria-hidden className="grid w-13 shrink-0 justify-items-center rounded-2xl bg-night/6 py-1.5 leading-none">
+                      <span className="font-display text-lg font-bold tabular-nums">{day(r.due).getDate()}</span>
+                      <span className="text-[11px] text-night/55">{day(r.due).toLocaleDateString('en-GB', { month: 'short' })}</span>
+                    </span>
+                    <span className="min-w-0 flex-1 basis-56">
+                      <span className="flex flex-wrap items-center gap-2 font-semibold">{r.a.title}{isNew(r) && <NewTag />}</span>
+                      <span className="block text-xs text-night/55">{r.a.kind}, {r.a.max} marks, given by {teacher.name}</span>
+                      <span className="block text-xs text-night/55">Due {niceWhen(r.due)}{r.due !== r.a.due && ' (extended)'}{r.w && `, submitted ${niceWhen(r.w.at)}`}</span>
+                    </span>
+                    {r.w?.returned && <Chip tone="warn">Resubmission asked</Chip>}
+                    {r.draft && !r.w && <Chip>Draft saved</Chip>}
+                    {r.status === 'Pending' && r.reason && <Chip tone="bad">Closed</Chip>}
+                    {r.status === 'Evaluated' && <span className="font-display text-lg font-bold tabular-nums">{finalOf(r)}/{r.a.max}</span>}
+                    <Chip tone={TONE[r.status]}>{r.status}</Chip>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
       {!list.length && <Box><p className="text-sm text-night/60">{rows.length ? 'No assignment matches.' : 'No assignments have been set for you yet.'}</p></Box>}
     </div>
   )

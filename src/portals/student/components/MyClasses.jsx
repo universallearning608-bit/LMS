@@ -1,7 +1,6 @@
 /* Every class the student is enrolled in, as the teachers set them up. There is no server yet, so this reads
    the faculty portal's saved data in this browser; replace useData with a student API call later. */
 import { useState } from 'react'
-import { latest } from '../../../curriculum/model'
 import { classTitle } from '../../teacher/lib/classes'
 import { attendance, niceWhen, nowLocal } from '../../teacher/lib/grades'
 import { useData } from '../../teacher/services/teacherApi'
@@ -43,7 +42,7 @@ export default function MyClasses() {
               <p className="text-night/55">{cls.code}, {faculty.name}, semester {cls.semester}</p>
               <p className="mt-1.5">{when(cls)}</p>
               <p className="text-night/55">{percent == null ? 'No attendance yet' : `${percent}% attendance`}</p>
-              <a href={`/student/curriculum?class=${cls.id}`} className="mt-1.5 inline-block font-medium underline underline-offset-4">{latest(cls) ? 'Curriculum & Syllabus' : 'Curriculum not published yet'}</a>
+              <a href={`/student/courses?class=${cls.id}`} className="mt-1.5 inline-block font-medium underline underline-offset-4">Open class</a>
             </li>
           ))}
         </ul>

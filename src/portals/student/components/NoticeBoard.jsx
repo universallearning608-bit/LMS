@@ -15,7 +15,7 @@ export default function NoticeBoard() {
         <h2 className="font-display font-bold tracking-tight">Announcements{unread.length > 0 && <span className="ml-2 text-xs font-medium text-night/55">{unread.length} unread</span>}</h2>
         <a href="/student/announcements" className={`text-xs font-medium underline underline-offset-2 ${ring}`}>See all</a>
       </div>
-      <ul className="grid gap-2 md:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
         {top.map(({ c, p, read }) => (
           <li key={p.id}>
             <a href={`/student/announcements?item=${p.id}`} className={`block h-full rounded-2xl px-4 py-3 ${tone[p.priority]} ${ring}`}>

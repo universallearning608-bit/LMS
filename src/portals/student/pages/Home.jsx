@@ -5,7 +5,8 @@ import MyClasses from '../components/MyClasses'
 import { Button, ring } from '../components/ui'
 import { dueFor } from '../../../assignments/model'
 import { useMyResults } from '../components/myResults'
-import { courses, enrolled, events, exams, fees, next, percent, sgpa, student, today, week } from '../data'
+import { courses, events, exams, fees, next, sgpa, student, today, week } from '../data'
+import { useMyClasses } from '../services/learning'
 import { useMyMessages } from '../components/myMessages'
 import { listTime, preview } from '../../../messaging/model'
 import NoticeBoard from '../components/NoticeBoard'
@@ -45,6 +46,8 @@ function Figure({ href, name, value, note, warn, children }) {
 
 export default function Home() {
   const [joined, setJoined] = useState(false)
+  const art = ['tree', 'database', 'chip', 'globe', 'solids']
+  const myClasses = useMyClasses().filter((c) => c.phase === 'active').map((c, i) => ({ id: c.cls.id, name: c.cls.subject, percent: c.progress.percent, art: art[i % art.length] }))
   const due = useMyAssignments().filter((r) => r.todo)
   const tomorrow = due.filter((r) => daysLeft(r.due.slice(0, 10)) === 1).length
   const { subjects, overall, low } = useMyAttendance()
@@ -142,16 +145,16 @@ export default function Home() {
           </ul>
         </section>
 
-        <section aria-label="Course progress" className={`${card} flex flex-col p-5 lg:col-span-4 lg:p-6`}>
-          <Head title="Course progress" href="/student/courses" link="All courses" />
+        <section aria-label="Class progress" className={`${card} flex flex-col p-5 lg:col-span-4 lg:p-6`}>
+          <Head title="Class progress" href="/student/courses" link="All classes" />
           <ul className="mt-4 flex flex-1 flex-col justify-between gap-3">
-            {enrolled.map((c) => (
+            {myClasses.map((c) => (
               <li key={c.id}>
-                <a href="/student/courses" className={`flex items-center gap-2.5 ${ring}`}>
+                <a href={`/student/courses?class=${c.id}`} className={`flex items-center gap-2.5 ${ring}`}>
                   <CourseCover name={c.art} className="size-8 rounded-lg!" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex justify-between gap-2 text-xs"><span className="truncate font-medium">{c.name}</span><span className="text-night/55 tabular-nums">{percent(c)}%</span></span>
-                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-night/8"><span className="block h-full rounded-full" style={{ width: `${percent(c)}%`, background: colours[c.art][0] }} /></span>
+                    <span className="flex justify-between gap-2 text-xs"><span className="truncate font-medium">{c.name}</span><span className="text-night/55 tabular-nums">{c.percent}%</span></span>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-night/8"><span className="block h-full rounded-full" style={{ width: `${c.percent}%`, background: colours[c.art][0] }} /></span>
                   </span>
                 </a>
               </li>
