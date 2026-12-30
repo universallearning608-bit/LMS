@@ -3,6 +3,7 @@ import { ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Button from '../components/ui/Button'
 import Logo from './Logo'
+import LogoMark from './LogoMark'
 import Notch from './Notch'
 import { demoUrl, nav, site } from './site'
 
@@ -89,7 +90,8 @@ export default function SiteNav() {
 
         <Notch className="h-16" glow>
           <a href="#top" aria-label="Learnivora LMS, back to top" className="flex h-full items-center pb-1 text-night max-sm:text-ink">
-            <Logo className="sm:hidden [&>span]:text-[1.375rem] [&>svg]:size-8" />
+            <Logo className="sm:hidden [&>span]:text-[1.375rem] [&>img]:size-10" />
+            <LogoMark className="mr-3 size-11 max-sm:hidden max-md:mr-2 max-md:size-9" />
             <span className="text-sm font-semibold tracking-[0.28em] whitespace-nowrap uppercase max-sm:hidden max-md:text-xs max-md:tracking-[0.18em]">Learnivora LMS</span>
           </a>
         </Notch>

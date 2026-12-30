@@ -1,103 +1,118 @@
-import { Coffee, FlaskConical, MapPin, Utensils, Video } from 'lucide-react'
+import { Check, Coffee, FlaskConical, MapPin, Utensils, Video } from 'lucide-react'
 import { useState } from 'react'
-import { Card, Tabs, tones } from '../components/ui'
-import { courses, student, week } from '../data'
+import { colours } from '../components/CourseCover'
+import { Tabs } from '../components/ui'
+import { courses, next, student, today, week } from '../data'
 
-const today = 'Thu' // sample day, the same one Home shows
-const next = '02:00'
 const names = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' }
 const periods = [
-  { time: '09:00', end: '10:00', label: 'Period 1' },
-  { time: '10:00', end: '11:00', label: 'Period 2' },
+  { time: '09:00', end: '10:00' },
+  { time: '10:00', end: '11:00' },
   { pause: 'Short break', time: '11:00', end: '11:15', icon: Coffee },
-  { time: '11:15', end: '12:15', label: 'Period 3' },
+  { time: '11:15', end: '12:15' },
   { pause: 'Lunch', time: '12:15', end: '02:00', icon: Utensils },
-  { time: '02:00', end: '03:00', label: 'Period 4' },
+  { time: '02:00', end: '03:00' },
 ]
 /* the data uses a college-day clock, so 02:00 means 2 PM */
 const minutes = (t) => { const [h, m] = t.split(':').map(Number); return (h < 8 ? h + 12 : h) * 60 + m }
 const clock = (t) => `${Number(t.split(':')[0])}:${t.split(':')[1]}`
 const half = (t) => (minutes(t) < 720 ? 'AM' : 'PM')
+const span = (p) => `${clock(p.time)} ${half(p.time)} to ${clock(p.end)} ${half(p.end)}`
 const length = (p) => {
   const total = minutes(p.end) - minutes(p.time)
   return [total >= 60 && `${Math.floor(total / 60)} hr`, total % 60 && `${total % 60} min`].filter(Boolean).join(' ')
 }
-const Time = ({ value, big }) => (
-  <span className="whitespace-nowrap tabular-nums">
-    <span className={`font-display font-semibold tracking-tight ${big ? 'text-base' : 'text-sm'}`}>{clock(value)}</span>
-    <span className="ml-1 text-[10px] font-medium text-night/55">{half(value)}</span>
-  </span>
-)
-
-/* start on top, end below, so the span reads at a glance */
-function Slot({ period }) {
-  if (period.pause) {
-    return (
-      <span className="block text-[10px] leading-none font-medium whitespace-nowrap text-night/60 tabular-nums">
-        {clock(period.time)} - {clock(period.end)} {half(period.end)}
-      </span>
-    )
-  }
-  return (
-    <span className="flex h-(--row) min-h-16 flex-col items-center justify-center rounded-2xl bg-ink px-1 py-1 leading-tight">
-      <Time value={period.time} big />
-      <span className="text-[10px] text-night/45">to</span>
-      <Time value={period.end} big />
-    </span>
-  )
-}
 
 const course = (id) => courses.find((c) => c.id === id)
 const slot = (day, time) => week[day].find(([t]) => t === time)
-const Place = ({ room }) => {
-  const Icon = room === 'Online' ? Video : room.endsWith('lab') ? FlaskConical : MapPin
-  return <span className="flex items-center gap-1.5 text-xs text-night/65"><Icon size={13} aria-hidden /> {room}</span>
+const placeIcon = (room) => (room === 'Online' ? Video : room.endsWith('lab') ? FlaskConical : MapPin)
+
+/* Start time large, end time under it. */
+const Time = ({ period }) => (
+  <span aria-hidden className="block leading-tight whitespace-nowrap tabular-nums">
+    <span className="block font-display text-base font-bold tracking-tight">{clock(period.time)}<span className="ml-1 text-[10px] font-medium text-night/45">{half(period.time)}</span></span>
+    <span className="block text-[11px] text-night/45">to {clock(period.end)} {half(period.end)}</span>
+  </span>
+)
+
+/* Today's classes are in full subject colour; other days are a quiet tint of the same colour. */
+function Lesson({ day, period }) {
+  const found = slot(day, period.time)
+  if (!found) return <div className="grid h-(--row) min-h-15 place-items-center rounded-2xl border border-dashed border-night/15 text-xs text-night/40">Free</div>
+  const [, id, room] = found
+  const c = course(id)
+  const [bright, deep] = colours[c.art]
+  const live = day === today
+  const isNext = live && period.time === next
+  const Icon = placeIcon(room)
+  return (
+    <div
+      className={`relative flex h-(--row) min-h-15 flex-col justify-center overflow-hidden rounded-2xl px-3 ${live ? 'text-white' : 'text-night'} ${isNext ? 'ring-2 ring-night ring-offset-2' : ''}`}
+      style={{ background: live ? `linear-gradient(205deg, ${bright}, ${deep} 75%)` : `color-mix(in srgb, ${bright} 11%, white)` }}
+    >
+      {!live && <span aria-hidden className="absolute inset-y-2.5 left-0 w-1 rounded-r-full" style={{ background: bright }} />}
+      <p className="truncate font-display text-[13px] leading-snug font-bold tracking-tight">{c.name}</p>
+      <p className={`hidden truncate text-[11px] leading-snug [@media(min-height:760px)]:block ${live ? 'text-white/75' : 'text-night/50'}`}>{c.teacher}</p>
+      <p className={`mt-0.5 flex items-center gap-1.5 text-xs whitespace-nowrap ${live ? 'text-white/90' : 'text-night/65'}`}>
+        <Icon size={13} aria-hidden style={live ? undefined : { color: deep }} /> {room}
+        {isNext && <span className="ml-auto rounded-full bg-white px-2 text-[10px] leading-4 font-semibold text-night">Next</span>}
+      </p>
+    </div>
+  )
+}
+
+/* The next class, with the rest of today beside it. */
+function UpNext() {
+  const [, id, room] = slot(today, next)
+  const c = course(id)
+  const Icon = placeIcon(room)
+  return (
+    <section aria-label="Up next" className="relative isolate flex min-h-22 flex-wrap items-center justify-between gap-x-6 gap-y-3 overflow-hidden rounded-3xl bg-night px-5 py-3 text-ink">
+      <div aria-hidden className="absolute -top-32 -left-10 -z-10 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(111_240_189/0.3),transparent)]" />
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-mint">Up next, today at {clock(next)} {half(next)}</p>
+        <h2 className="font-display text-xl font-bold tracking-tight">{c.name}</h2>
+        <p className="flex items-center gap-1.5 text-xs text-ink/65"><Icon size={13} aria-hidden /> {room} with {c.teacher}</p>
+      </div>
+      <ol aria-label="Today's classes" className="flex gap-2 max-sm:w-full">
+        {week[today].map(([time, courseId]) => {
+          const isNext = time === next
+          const done = minutes(time) < minutes(next)
+          return (
+            <li key={time} className={`min-w-0 flex-1 rounded-2xl px-3 py-2 sm:w-28 sm:flex-none ${isNext ? 'bg-mint text-night' : 'bg-white/8'}`}>
+              <p className={`flex items-center justify-between gap-1 text-[11px] tabular-nums ${isNext ? '' : 'text-ink/55'}`}>{clock(time)}{done && <Check size={12} aria-label="Done" />}</p>
+              <p className="truncate font-display text-sm font-bold">{course(courseId).code}</p>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
 }
 
 export default function Timetable() {
   const [day, setDay] = useState(today)
   const all = Object.values(week).flat()
 
-  const lesson = (d, p) => {
-    const found = slot(d, p.time)
-    if (!found) return <div className="grid h-(--row) min-h-16 place-items-center rounded-2xl border border-dashed border-night/15 text-xs text-night/45">Free period</div>
-    const [, id, room] = found
-    const c = course(id)
-    const isNext = d === today && p.time === next
-    return (
-      <div className={`flex h-(--row) min-h-16 flex-col justify-center gap-0.5 rounded-2xl px-3 py-1.5 ${tones[c.tone]} ${isNext ? 'ring-2 ring-night ring-inset' : ''}`}>
-        <span className="truncate font-display text-[13px] leading-snug font-semibold tracking-tight">{c.name}</span>
-        <span className="truncate text-[11px] leading-snug text-night/55">{c.teacher}</span>
-        <span className="flex items-center justify-between gap-2">
-          <Place room={room} />
-          {isNext && <span className="rounded-full bg-night px-2 text-[10px] leading-4 font-medium text-mint">Next</span>}
-        </span>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 className="font-display text-xl font-semibold tracking-tight">Weekly timetable</h2>
-          <p className="text-sm text-night/60">{student.programme}, {student.semester}, {student.section}</p>
-        </div>
-        <p className="rounded-full border border-night/8 bg-white px-4 py-1.5 text-sm">
-          {all.length} classes a week, {all.filter(([, , r]) => r.endsWith('lab')).length} labs, {all.filter(([, , r]) => r === 'Online').length} online
-        </p>
+      <div className="flex flex-wrap justify-between gap-x-4 text-sm text-night/55">
+        <p>{student.programme}, {student.semester}, {student.section}</p>
+        <p>{all.length} classes a week, {all.filter(([, , r]) => r.endsWith('lab')).length} labs, {all.filter(([, , r]) => r === 'Online').length} online</p>
       </div>
 
+      <UpNext />
+
       {/* full week on wide screens; --row splits the height left on screen between the four periods */}
-      <Card className="overflow-x-auto !p-2 max-lg:hidden">
-        <table className="[--row:max(4rem,calc((100svh-21.25rem)/4))] w-full min-w-[46rem] table-fixed border-separate border-spacing-1">
-          <caption className="sr-only">Classes for each period, Monday to Friday</caption>
+      <section className="overflow-x-auto rounded-3xl border border-night/8 bg-white p-2 max-lg:hidden">
+        <table className="[--row:max(3.75rem,calc((100svh-26.5rem)/4))] w-full min-w-[46rem] table-fixed border-separate border-spacing-1.5">
+          <caption className="sr-only">Weekly timetable: classes for each period, Monday to Friday</caption>
           <thead>
             <tr>
-              <th scope="col" className="w-24 text-xs font-medium text-night/45">Time</th>
+              <th scope="col" className="w-24"><span className="sr-only">Time</span></th>
               {Object.keys(week).map((d) => (
-                <th key={d} scope="col" className={`h-10 rounded-xl font-display text-sm font-semibold ${d === today ? 'bg-night text-ink' : 'bg-ink'}`}>
-                  {names[d]}{d === today && <span className="block text-[10px] leading-tight font-normal text-mint">Today</span>}
+                <th key={d} scope="col" className={`h-9 rounded-full font-display text-sm font-semibold ${d === today ? 'bg-night text-ink' : 'text-night/55'}`}>
+                  {names[d]}{d === today && <span className="ml-2 inline-block size-1.5 rounded-full bg-mint align-middle"><span className="sr-only">Today</span></span>}
                 </th>
               ))}
             </tr>
@@ -105,36 +120,37 @@ export default function Timetable() {
           <tbody>
             {periods.map((p) => (
               <tr key={p.time}>
-                <th scope="row" className="font-normal">
-                  <span className="sr-only">{clock(p.time)} {half(p.time)} to {clock(p.end)} {half(p.end)}</span>
-                  <span aria-hidden className="block"><Slot period={p} /></span>
+                <th scope="row" className="pl-2 text-left font-normal">
+                  <span className="sr-only">{span(p)}</span>
+                  {p.pause ? <span aria-hidden className="block text-[10px] leading-none whitespace-nowrap text-night/40 tabular-nums">{clock(p.time)} - {clock(p.end)}</span> : <Time period={p} />}
                 </th>
                 {p.pause ? (
-                  <td colSpan={5} className="rounded-xl bg-[repeating-linear-gradient(-45deg,rgb(21_22_26/0.045)_0_8px,transparent_8px_16px)] text-center text-xs leading-none text-night/55">
-                    <p.icon size={13} className="mr-2 inline" aria-hidden />{p.pause}, {length(p)}
+                  <td colSpan={5}>
+                    <p className="flex items-center gap-3 text-[11px] leading-4 text-night/45 before:h-px before:flex-1 before:bg-night/10 after:h-px after:flex-1 after:bg-night/10">
+                      <span className="flex items-center gap-1.5"><p.icon size={12} aria-hidden />{p.pause}, {length(p)}</span>
+                    </p>
                   </td>
-                ) : Object.keys(week).map((d) => <td key={d} className="align-top">{lesson(d, p)}</td>)}
+                ) : Object.keys(week).map((d) => <td key={d} className="align-top"><Lesson day={d} period={p} /></td>)}
               </tr>
             ))}
           </tbody>
         </table>
-      </Card>
+      </section>
 
       {/* one day at a time on phones and tablets */}
-      <div className="lg:hidden">
+      <div className="[--row:4.5rem] lg:hidden">
         <Tabs label="Day" value={day} onChange={setDay} options={Object.keys(week).map((d) => [d, d === today ? `${d}, today` : d])} />
-        <ol className="mt-3 space-y-2 rounded-3xl bg-white p-3">
+        <ol className="mt-3 space-y-2.5 rounded-3xl bg-white p-3">
           {periods.map((p) => (
-            <li key={p.time} className="flex gap-3">
-              <div className="w-20 shrink-0"><Slot period={p} /></div>
+            <li key={p.time} className="flex items-center gap-3">
+              <div className="w-20 shrink-0"><span className="sr-only">{span(p)}</span>{p.pause ? <span aria-hidden className="text-[10px] whitespace-nowrap text-night/40">{clock(p.time)} - {clock(p.end)}</span> : <Time period={p} />}</div>
               <div className="min-w-0 flex-1">
-                {p.pause ? <p className="rounded-xl bg-ink py-2.5 text-center text-xs text-night/55">{p.pause}, {length(p)}</p> : lesson(day, p)}
+                {p.pause ? <p className="py-1 text-center text-xs text-night/45">{p.pause}, {length(p)}</p> : <Lesson day={day} period={p} />}
               </div>
             </li>
           ))}
         </ol>
       </div>
-
     </div>
   )
 }

@@ -11,7 +11,7 @@ const places = [
 /* The background behind every student page: colour and a scene that belong to that page.
    Decorative only and still; it is as tall as the page, so it scrolls with the content. */
 export default function Backdrop({ page }) {
-  if (page === '/courses') return null // a working list: kept plain
+  if (['', '/courses', '/live-classes', '/timetable', '/assignments', '/exams', '/attendance', '/results', '/messages', '/fees', '/profile'].includes(page)) return null // working views: kept plain
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden lg:left-24 print:hidden">
       {(washes[page] ?? washes['']).map((colour, i) => (

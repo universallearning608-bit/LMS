@@ -34,7 +34,7 @@ const diagrams = {
 }
 
 /* [bright, deep] for each subject: bright behind the diagram, deep behind the text */
-const colours = {
+export const colours = {
   tree: ['#12b886', '#05603f'],
   database: ['#3d8bff', '#1c2fb8'],
   chip: ['#ff8a1f', '#a8330a'],
@@ -44,14 +44,14 @@ const colours = {
   speech: ['#ff6b6b', '#98162f'],
 }
 
-export default function CourseCover({ name, className = '', children }) {
+/* A small tile in the subject's colour, carrying its diagram. */
+export default function CourseCover({ name, className = '' }) {
   const [bright, deep] = colours[name] ?? colours.browser
   return (
-    <div className={`relative isolate overflow-hidden text-white ${className}`} style={{ background: `linear-gradient(205deg, ${bright}, ${deep} 72%)`, '--fill': bright }}>
-      <svg aria-hidden viewBox="150 0 170 96" preserveAspectRatio="xMidYMid meet" className="absolute top-12 right-3 -z-10 h-20 w-36 rotate-[-6deg] opacity-40 transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+    <div aria-hidden className={`grid shrink-0 place-items-center rounded-2xl text-white ${className}`} style={{ background: `linear-gradient(205deg, ${bright}, ${deep} 85%)`, '--fill': bright }}>
+      <svg viewBox="156 4 164 90" className="w-4/5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
         {diagrams[name]}
       </svg>
-      {children}
     </div>
   )
 }

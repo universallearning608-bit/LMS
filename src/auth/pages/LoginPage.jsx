@@ -172,7 +172,7 @@ export default function LoginPage({ college }) {
         <footer className="relative flex justify-center">
           <Notch edge="bottom" className="h-14">
             <p className="flex h-full items-center gap-2 pt-1 text-xs whitespace-nowrap text-night/60 max-sm:text-ink/60">
-              Powered by <Logo className="text-night max-sm:text-ink [&>span]:text-sm [&>svg]:size-5" />
+              Powered by <Logo className="text-night max-sm:text-ink [&>span]:text-sm [&>img]:size-7" />
             </p>
           </Notch>
         </footer>

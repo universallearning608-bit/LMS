@@ -34,7 +34,7 @@ export default function DashboardLayout({ portal, base, path, college, children 
           <a href="/login" className="flex items-center gap-3 text-sm text-ink/65 hover:text-ink">
             <LogOut size={17} aria-hidden /> Sign out
           </a>
-          <Logo className="text-ink/45 [&>span]:text-xs [&>svg]:size-4" />
+          <Logo className="text-ink/45 [&>span]:text-xs [&>img]:size-6" />
         </div>
       </aside>
 

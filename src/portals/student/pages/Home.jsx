@@ -1,99 +1,178 @@
-import { ArrowRight, Video } from 'lucide-react'
+import { ChevronRight, ClipboardPen, FileText, MessageCircle, Video, Wallet } from 'lucide-react'
 import { useState } from 'react'
-import CourseArt from '../components/CourseArt'
-import { Button, Card, Heading, Progress, ring, tones } from '../components/ui'
-import { assignments, courses, enrolled, events, overall, percent, student, week } from '../data'
+import CourseCover, { colours } from '../components/CourseCover'
+import MyClasses from '../components/MyClasses'
+import { Button, ring } from '../components/ui'
+import { courses, enrolled, events, exams, fees, next, percent, results, sgpa, student, today, week } from '../data'
+import { useMyMessages } from '../components/myMessages'
+import { listTime, preview } from '../../../messaging/model'
+import NoticeBoard from '../components/NoticeBoard'
+import { useMyAttendance } from '../components/myAttendance'
+import { useMyAssignments } from '../components/myAssignments'
 
 const course = (id) => courses.find((c) => c.id === id)
+const daysLeft = (date) => Math.round((Date.parse(date) - Date.parse('2026-12-29')) / 86400000)
+const inDays = (n) => (n === 1 ? 'Tomorrow' : `In ${n} days`)
+/* the data uses a college-day clock, so 02:00 means 2 PM */
+const hour = (t) => Number(t.split(':')[0])
+const clock = (t) => `${hour(t)}:${t.split(':')[1]} ${hour(t) >= 8 && hour(t) < 12 ? 'AM' : 'PM'}`
+const card = 'rounded-3xl border border-night/8 bg-white'
+
+function Head({ title, href, link }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="font-display text-base font-bold tracking-tight">{title}</h2>
+      {href && <a href={href} className={`text-xs text-night/55 hover:text-night ${ring}`}>{link}</a>}
+    </div>
+  )
+}
+
+/* a headline number that opens its own page */
+function Figure({ href, name, value, note, warn, children }) {
+  return (
+    <a href={href} className={`${card} flex items-end justify-between gap-3 px-4 py-4 transition-colors lg:px-5-colors hover:border-night/30 ${ring}`}>
+      <span className="min-w-0">
+        <span className="block text-xs text-night/55">{name}</span>
+        <span className="block font-display text-3xl leading-snug font-bold tracking-tight tabular-nums">{value}</span>
+        <span className={`block truncate text-xs ${warn ? 'font-medium text-[color-mix(in_srgb,var(--color-rotation-2)_55%,black)]' : 'text-night/55'}`}>{note}</span>
+      </span>
+      {children}
+    </a>
+  )
+}
 
 export default function Home() {
   const [joined, setJoined] = useState(false)
-  const due = assignments.filter((a) => a.status === 'due')
-  const low = enrolled.find((c) => c.attended / c.held < 0.75)
+  const due = useMyAssignments().filter((r) => r.todo)
+  const tomorrow = due.filter((r) => daysLeft(r.a.due.slice(0, 10)) === 1).length
+  const { subjects, overall, low } = useMyAttendance()
+  const scored = results.reduce((n, r) => n + r.internal, 0)
+  const max = results.reduce((n, r) => n + r.max, 0)
+  const asked = useMyMessages().list.find((t) => t.unread)
+
+  const [, nextId, room] = week[today].find(([time]) => time === next)
+  const nextClass = course(nextId)
+
+  const actions = [
+    ...due.slice(0, 2).map(({ key, c, a }) => ({ href: `/student/assignments?item=${key}`, icon: FileText, title: a.title, detail: `${c.subject}, ${a.max} marks`, when: daysLeft(a.due.slice(0, 10)) < 0 ? 'Late' : inDays(daysLeft(a.due.slice(0, 10))), urgent: daysLeft(a.due.slice(0, 10)) <= 1 })),
+    { href: '/student/fees', icon: Wallet, title: `Pay ${fees.due.title.toLowerCase()}`, detail: `₹${fees.due.amount.toLocaleString('en-IN')}, by ${fees.due.by}`, when: 'In 2 days' },
+    ...(asked ? [{ href: `/student/messages?to=${asked.key}`, icon: MessageCircle, title: `Reply to ${asked.name}`, detail: preview(asked.last), when: listTime(asked.last.at) }] : []),
+  ]
+  const dates = [
+    ...exams.map((e) => ({ date: e.date, title: course(e.course).name, detail: e.title, exam: true })),
+    ...events.filter(([, , kind]) => kind !== 'Exam').map(([date, title, kind]) => ({ date: `2027-01-${date.split(' ')[0].padStart(2, '0')}`, title, detail: kind })),
+  ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4)
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[1fr_20rem]">
-      <div className="min-w-0 space-y-6">
-        <section className="relative overflow-hidden rounded-[28px] bg-night p-6 text-ink sm:p-7">
-          <div aria-hidden className="absolute -top-24 -right-16 size-72 rounded-full bg-mint/20 blur-3xl" />
-          <div className="relative flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-ink/60">Hello {student.first}, your next class</p>
-              <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">Balanced trees</h2>
-              <p className="mt-1.5 text-sm text-ink/70">Data Structures with Dr. Meera Iyer<br />02:00 PM, online</p>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button variant="mint" onClick={() => setJoined(true)}><Video size={16} aria-hidden /> Join class</Button>
-                <a href="/student/timetable" className="text-sm text-ink/70 underline-offset-4 hover:text-ink hover:underline">Full timetable</a>
-              </div>
-              <p role="status" className="text-sm text-ink/60 not-empty:mt-3">{joined && 'Live classes are not connected in this demo.'}</p>
+    <div className="flex flex-col gap-5 lg:min-h-[calc(100svh-7.75rem)]">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="font-display text-2xl font-bold tracking-tight">Good morning, {student.first}</h2>
+        <p className="text-sm text-night/55">Tuesday 29 December, {student.semester}, {student.section}</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+        <Figure href="/student/attendance" name="Attendance" value={`${overall}%`} note={low.length ? `${low[0].code} below 75%` : 'All above 75%'} warn={low.length > 0}>
+          <span aria-hidden className="flex h-12 items-end gap-1 max-sm:hidden">
+            {subjects.map((c) => <span key={c.id} className={`w-1.5 rounded-full ${c.percent < 75 ? 'bg-rotation-2' : 'bg-mint-deep'}`} style={{ height: `${Math.max(8, (c.percent - 50) * 2)}%` }} />)}
+          </span>
+        </Figure>
+        <Figure href="/student/results" name="Internal marks" value={`${Math.round((scored / max) * 100)}%`} note={`${scored} of ${max} so far`}>
+          <svg aria-hidden viewBox="0 0 60 40" className="h-10 w-15 shrink-0 text-night max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points={sgpa.map(([, value], i) => `${3 + i * 18},${36 - (value - 7.8) * 38}`).join(' ')} />
+          </svg>
+        </Figure>
+        <Figure href="/student/assignments" name="Tasks to submit" value={due.length} note={tomorrow ? `${tomorrow} due tomorrow` : due.length ? 'Check the deadlines' : 'All handed in'} warn={due.length > 0}>
+          <FileText aria-hidden size={28} strokeWidth={1.5} className="shrink-0 text-night/25 max-sm:hidden" />
+        </Figure>
+        <Figure href="/student/exams" name="Next exam" value={`${daysLeft(exams[0].date)} days`} note={`${course(exams[0].course).code}, ${exams[0].when.split(',')[0]}`}>
+          <ClipboardPen aria-hidden size={28} strokeWidth={1.5} className="shrink-0 text-night/25 max-sm:hidden" />
+        </Figure>
+      </div>
+
+      <NoticeBoard />
+
+      <MyClasses />
+
+      <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+        <section aria-label="Today’s classes" className="relative isolate overflow-hidden rounded-3xl bg-night p-5 text-ink lg:p-6 lg:col-span-8">
+          <div aria-hidden className="absolute -top-36 -left-16 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(111_240_189/0.3),transparent)]" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-mint">Next class at {clock(next)}, {room.toLowerCase()}</p>
+              <h2 className="font-display text-xl font-bold tracking-tight">{nextClass.name}: {nextClass.next}</h2>
+              <p role="status" className="text-xs text-ink/65">{joined ? 'Live classes are not connected in this demo.' : `With ${nextClass.teacher}`}</p>
             </div>
-            <CourseArt name="tree" className="size-40 shrink-0 max-sm:hidden" />
+            {room === 'Online' && <Button variant="mint" onClick={() => setJoined(true)}><Video size={16} aria-hidden /> Join class</Button>}
           </div>
+          <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {week[today].map(([time, id, place]) => {
+              const c = course(id)
+              const isNext = time === next
+              return (
+                <li key={time} className={`min-w-0 rounded-2xl px-4 py-3 ${isNext ? 'bg-mint text-night' : 'bg-white/8'}`}>
+                  <span aria-hidden className="mb-2 block h-1 w-7 rounded-full" style={{ background: isNext ? 'var(--color-night)' : colours[c.art][0] }} />
+                  <p className="text-[11px] tabular-nums opacity-65">{clock(time)}{isNext ? ', next' : ', done'}</p>
+                  <p className="truncate font-display text-sm font-bold">{c.name}</p>
+                  <p className="truncate text-[11px] opacity-65">{place}</p>
+                </li>
+              )
+            })}
+          </ol>
         </section>
 
-        <div>
-          <Heading href="/student/courses">Continue learning</Heading>
-          <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
-            {enrolled.slice(0, 3).map((c) => (
-              <a key={c.id} href="/student/courses" className={`w-48 shrink-0 snap-start rounded-3xl p-4 sm:w-auto ${tones[c.tone]} ${ring}`}>
-                <CourseArt name={c.art} className="size-20" />
-                <p className="mt-3 font-display font-semibold tracking-tight">{c.name}</p>
-                <p className="mb-3 text-sm text-night/60">{c.done} of {c.total} modules</p>
-                <Progress value={percent(c)} label={`${c.name} progress`} />
-              </a>
-            ))}
-          </div>
-        </div>
-
-        <Card>
-          <Heading href="/student/assignments">Due soon</Heading>
-          <ul className="divide-y divide-night/8">
-            {due.map((a) => (
-              <li key={a.id}>
-                <a href="/student/assignments" className={`flex items-center gap-3 py-3 ${ring}`}>
-                  <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${tones[course(a.course).tone]}`}><CourseArt name={course(a.course).art} className="size-8" /></span>
+        <section aria-label="Needs your action" className={`${card} flex flex-col p-5 lg:col-span-4 lg:row-span-2 lg:p-6`}>
+          <Head title="Needs your action" />
+          <ul className="mt-4 flex flex-1 flex-col gap-3">
+            {actions.map(({ href, icon: Icon, title, detail, when, urgent }) => (
+              <li key={title} className="flex flex-1">
+                <a href={href} className={`flex w-full items-center gap-4 rounded-2xl px-4 py-3 transition-colors ${urgent ? 'bg-rotation-2/15 hover:bg-rotation-2/25' : 'bg-night/4 hover:bg-night/8'} ${ring}`}>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white"><Icon size={17} aria-hidden /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{a.title}</span>
-                    <span className="block text-sm text-night/55">{a.due}</span>
+                    <span className="block truncate text-sm font-semibold">{title}</span>
+                    <span className="block truncate text-xs text-night/55">{detail}</span>
+                    <span className={`block text-[11px] font-semibold ${urgent ? 'text-[color-mix(in_srgb,var(--color-rotation-2)_55%,black)]' : 'text-night/45'}`}>{when}</span>
                   </span>
-                  <ArrowRight size={16} aria-hidden className="text-night/40" />
+                  <ChevronRight size={15} aria-hidden className="shrink-0 text-night/35" />
                 </a>
               </li>
             ))}
           </ul>
-        </Card>
-      </div>
+        </section>
 
-      <div className="space-y-5">
-        <Card>
-          <Heading href="/student/attendance" link="Details">Attendance</Heading>
-          <p className="font-display text-4xl font-semibold tracking-tight">{overall}%</p>
-          <p className="mt-1 mb-3 text-sm text-night/55">This semester. 75% is needed to sit exams.</p>
-          <Progress value={overall} label="Overall attendance" bar="bg-mint-deep" />
-          {low && <p className="mt-4 rounded-2xl bg-rotation-2/15 p-3 text-sm">{low.name} is at {Math.round((low.attended / low.held) * 100)}%. Attend the next classes to recover.</p>}
-        </Card>
-
-        <Card>
-          <Heading href="/student/timetable">Today</Heading>
-          <ol className="space-y-3">
-            {week.Thu.map(([time, id, room]) => (
-              <li key={time} className="flex gap-3 text-sm">
-                <span className="w-11 shrink-0 text-night/50 tabular-nums">{time}</span>
-                <span className={`w-1 shrink-0 rounded-full ${tones[course(id).tone]}`} />
-                <span><span className="block font-medium">{course(id).name}</span><span className="text-night/55">{room}</span></span>
+        <section aria-label="Course progress" className={`${card} flex flex-col p-5 lg:col-span-4 lg:p-6`}>
+          <Head title="Course progress" href="/student/courses" link="All courses" />
+          <ul className="mt-4 flex flex-1 flex-col justify-between gap-3">
+            {enrolled.map((c) => (
+              <li key={c.id}>
+                <a href="/student/courses" className={`flex items-center gap-2.5 ${ring}`}>
+                  <CourseCover name={c.art} className="size-8 rounded-lg!" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex justify-between gap-2 text-xs"><span className="truncate font-medium">{c.name}</span><span className="text-night/55 tabular-nums">{percent(c)}%</span></span>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-night/8"><span className="block h-full rounded-full" style={{ width: `${percent(c)}%`, background: colours[c.art][0] }} /></span>
+                  </span>
+                </a>
               </li>
             ))}
-          </ol>
-        </Card>
+          </ul>
+        </section>
 
-        <Card>
-          <Heading>Coming up</Heading>
-          <ul className="space-y-3">
-            {events.slice(0, 3).map(([date, title]) => (
-              <li key={title} className="flex gap-3 text-sm"><span className="w-11 shrink-0 font-semibold">{date}</span><span className="text-night/70">{title}</span></li>
+        <section aria-label="Coming up" className={`${card} flex flex-col p-5 lg:col-span-4 lg:p-6`}>
+          <Head title="Coming up" href="/student/exams" link="Exam schedule" />
+          <ul className="mt-4 flex flex-1 flex-col justify-between gap-3">
+            {dates.map(({ date, title, detail, exam }) => (
+              <li key={date + title} className="flex items-center gap-3">
+                <span className={`grid w-11 shrink-0 justify-items-center rounded-xl py-1.5 leading-none ${exam ? 'bg-night text-ink' : 'bg-night/6'}`}>
+                  <span className="font-display text-sm font-bold">{Number(date.slice(8))}</span>
+                  <span className="text-[10px] opacity-65">Jan</span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-medium">{title}</span>
+                  <span className="block truncate text-[11px] text-night/55">{detail}</span>
+                </span>
+              </li>
             ))}
           </ul>
-        </Card>
+        </section>
       </div>
     </div>
   )

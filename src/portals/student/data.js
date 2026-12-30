@@ -11,13 +11,12 @@ export const courses = [
   { id: 'os', name: 'Operating Systems', code: 'CS503', teacher: 'Ms. Thomas', type: 'Core', art: 'chip', tone: 'butter', done: 6, total: 15, next: 'CPU scheduling', attended: 22, held: 32 },
   { id: 'cn', name: 'Computer Networks', code: 'CS504', teacher: 'Dr. Arjun Menon', type: 'Core', art: 'globe', tone: 'lilac', done: 12, total: 14, next: 'Routing', attended: 33, held: 35 },
   { id: 'dm', name: 'Discrete Mathematics', code: 'MA505', teacher: 'Prof. S. Pillai', type: 'Core', art: 'solids', tone: 'sky', done: 14, total: 14, next: 'Revision', attended: 30, held: 34 },
-  { id: 'web', name: 'Web Development', code: 'EL511', teacher: 'Ms. Kavya Rao', type: 'Elective', art: 'browser', tone: 'mint', done: 0, total: 12, open: true, starts: '11 January' },
-  { id: 'eng', name: 'Professional English', code: 'EL512', teacher: 'Mr. David Paul', type: 'Elective', art: 'speech', tone: 'butter', done: 0, total: 8, open: true, starts: '18 January' },
 ]
 export const enrolled = courses.filter((c) => !c.open)
 export const percent = (c) => Math.round((c.done / c.total) * 100)
-export const attendance = (c) => Math.round((c.attended / c.held) * 100)
-export const overall = Math.round((enrolled.reduce((n, c) => n + c.attended, 0) / enrolled.reduce((n, c) => n + c.held, 0)) * 100)
+
+// sample record of each subject's last ten classes, oldest first: P present, A absent
+export const recent = { dsa: 'PPPPAPPPPP', dbms: 'PPAPPPAPPP', os: 'PAPPAAPAPP', cn: 'PPPPPPPAPP', dm: 'PPPAPPPPPP' }
 
 export const week = {
   Mon: [['09:00', 'dsa', 'Room 204'], ['10:00', 'dbms', 'Room 204'], ['11:15', 'os', 'Room 108'], ['02:00', 'cn', 'Network lab']],
@@ -27,6 +26,17 @@ export const week = {
   Fri: [['09:00', 'dbms', 'Room 204'], ['10:00', 'cn', 'Room 204'], ['11:15', 'dm', 'Room 301'], ['02:00', 'os', 'Systems lab']],
 }
 
+// the demo's moment: late morning on Tuesday 29 December, with the 2 PM class next
+export const today = 'Tue'
+export const next = '02:00'
+
+export const recordings = [
+  { course: 'dsa', title: 'Tree traversals', date: '24 Dec', mins: 52 },
+  { course: 'os', title: 'Process synchronisation', date: '23 Dec', mins: 58, missed: true },
+  { course: 'dbms', title: 'SQL joins', date: '22 Dec', mins: 47 },
+  { course: 'cn', title: 'Subnetting', date: '21 Dec', mins: 55 },
+]
+
 export const events = [
   ['1 Jan', 'New Year holiday', 'Holiday'],
   ['4 Jan', 'Internal assessment 2 begins', 'Exam'],
@@ -35,19 +45,23 @@ export const events = [
   ['22 Jan', 'Tech symposium', 'Event'],
 ]
 
-export const assignments = [
-  { id: 1, course: 'dsa', title: 'AVL tree implementation', due: 'Tomorrow, 11:59 PM', status: 'due', marks: 20, brief: 'Implement insert and delete with rotations. Upload your source file and a short report.' },
-  { id: 2, course: 'dbms', title: 'ER diagram for a library', due: 'Tue 29 Dec, 5:00 PM', status: 'due', marks: 10, brief: 'Draw the ER diagram and convert it to relational tables.' },
-  { id: 3, course: 'os', title: 'Scheduling algorithms worksheet', due: 'Sat 2 Jan, 5:00 PM', status: 'due', marks: 15, brief: 'Work out waiting and turnaround times for the four given process sets.' },
-  { id: 4, course: 'cn', title: 'Subnetting exercise', due: 'Submitted 22 Dec', status: 'submitted', marks: 10, brief: 'Waiting for your teacher to mark it.' },
-  { id: 5, course: 'dm', title: 'Graph theory problem set', due: 'Marked 18 Dec', status: 'marked', marks: 20, score: 18, brief: 'Clear proofs. In question 4, state the base case before the induction step.' },
-  { id: 6, course: 'dbms', title: 'SQL query practice', due: 'Marked 11 Dec', status: 'marked', marks: 10, score: 9, brief: 'Good joins. Use an index hint only where the question asks for it.' },
-]
-
+// marks, syllabus and pattern are sample values until the college publishes real ones
 export const exams = [
-  { course: 'dsa', title: 'Internal assessment 2', when: 'Mon 4 Jan, 10:00 AM', mins: 90, where: 'Hall B, seat 27' },
-  { course: 'dbms', title: 'Internal assessment 2', when: 'Tue 5 Jan, 10:00 AM', mins: 90, where: 'Hall B, seat 27' },
-  { course: 'os', title: 'Online MCQ test', when: 'Thu 7 Jan, 4:00 PM', mins: 30, where: 'Online, one attempt' },
+  {
+    course: 'dsa', title: 'Internal assessment 2', date: '2027-01-04', when: 'Mon 4 Jan, 10:00 AM', ends: '11:30 AM', report: '9:40 AM', mins: 90, marks: 50, where: 'Hall B, seat 27',
+    syllabus: [['Unit 3', 'Binary search trees and AVL rotations'], ['Unit 4', 'Heaps and priority queues'], ['Unit 5', 'Graph traversal: BFS and DFS']],
+    pattern: [['Part A', '10 short answers, 2 marks each'], ['Part B', '3 long answers, 10 marks each']],
+  },
+  {
+    course: 'dbms', title: 'Internal assessment 2', date: '2027-01-05', when: 'Tue 5 Jan, 10:00 AM', ends: '11:30 AM', report: '9:40 AM', mins: 90, marks: 50, where: 'Hall B, seat 27',
+    syllabus: [['Unit 3', 'ER modelling and relational mapping'], ['Unit 4', 'SQL joins and nested queries'], ['Unit 5', 'Normalisation up to BCNF']],
+    pattern: [['Part A', '10 short answers, 2 marks each'], ['Part B', '3 long answers, 10 marks each']],
+  },
+  {
+    course: 'os', title: 'Online MCQ test', date: '2027-01-07', when: 'Thu 7 Jan, 4:00 PM', ends: '4:30 PM', report: '3:50 PM', mins: 30, marks: 20, where: 'Online, one attempt',
+    syllabus: [['Unit 3', 'CPU scheduling algorithms'], ['Unit 4', 'Deadlocks and the banker\u2019s algorithm']],
+    pattern: [['Questions', '20 multiple choice, 1 mark each'], ['Attempts', 'One, submitted when time ends']],
+  },
 ]
 
 export const quiz = [
@@ -56,29 +70,27 @@ export const quiz = [
   { q: 'Which key uniquely identifies a row in a table?', options: ['Primary key', 'Foreign key', 'Index', 'View'], answer: 0 },
 ]
 
+// parts and class averages are sample values; parts add up to the internal mark
+export const parts = [['Tests', 25], ['Assignments', 15], ['Quizzes', 10]]
 export const results = [
-  { course: 'dsa', internal: 44, max: 50, grade: 'A+' },
-  { course: 'dbms', internal: 41, max: 50, grade: 'A' },
-  { course: 'os', internal: 34, max: 50, grade: 'B+' },
-  { course: 'cn', internal: 46, max: 50, grade: 'O' },
-  { course: 'dm', internal: 43, max: 50, grade: 'A' },
+  { course: 'dsa', internal: 44, max: 50, grade: 'A+', split: [22, 13, 9], average: 36 },
+  { course: 'dbms', internal: 41, max: 50, grade: 'A', split: [20, 13, 8], average: 34 },
+  { course: 'os', internal: 34, max: 50, grade: 'B+', split: [16, 11, 7], average: 33 },
+  { course: 'cn', internal: 46, max: 50, grade: 'O', split: [23, 14, 9], average: 37 },
+  { course: 'dm', internal: 43, max: 50, grade: 'A', split: [22, 13, 8], average: 35 },
 ]
 export const sgpa = [['Sem 1', 7.9], ['Sem 2', 8.1], ['Sem 3', 8.4], ['Sem 4', 8.6]]
 
 export const notices = [
   { id: 1, title: 'Database Systems class moved', body: 'Friday 8 January, 09:00 class is now at 02:00 PM.', time: '1h ago' },
   { id: 2, title: 'Assignment marked', body: 'Graph theory problem set: 18 out of 20.', time: 'Yesterday' },
-  { id: 3, title: 'Attendance shortage', body: 'Operating Systems is below 75%.', time: '2 days ago' },
-]
-
-export const threads = [
-  { id: 'iyer', with: 'Dr. Meera Iyer', about: 'Data Structures', messages: [['them', 'Your report can include a diagram of each rotation.'], ['me', 'Thank you, ma’am. Is a two page limit fine?'], ['them', 'Yes, two pages is enough.']] },
-  { id: 'nair', with: 'Prof. R. Nair', about: 'Database Systems', messages: [['them', 'Lab records are due before the internal assessment.']] },
-  { id: 'class', with: 'CS Section A forum', about: 'Class discussion', messages: [['them', 'Sana: Is chapter 5 part of the unit test?'], ['them', 'Ms. Thomas: Only the first two sections.']] },
 ]
 
 export const fees = {
-  due: { title: 'Semester 5 exam fee', amount: 1850, by: '31 December' },
+  due: {
+    title: 'Semester 5 exam fee', amount: 1850, by: 'Thu 31 Dec', left: '2 days left',
+    lines: [['Exam papers', '5 papers at ₹350', 1750], ['Mark statement', 'Semester 5', 100]],
+  },
   paid: [['Semester 5 tuition fee', 28500, '12 July'], ['Library and lab fee', 3200, '12 July'], ['Semester 4 exam fee', 1850, '3 April']],
 }
 

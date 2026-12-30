@@ -1,45 +1,40 @@
-import { SendHorizontal } from 'lucide-react'
-import { useState } from 'react'
-import { Card, ring } from '../components/ui'
-import { threads } from '../data'
+import { MessageCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import Chat, { Inbox, frame } from '../../../messaging/Chat'
+import { newMessage, presence } from '../../../messaging/model'
+import { update } from '../../teacher/services/teacherApi'
+import { useMyMessages } from '../components/myMessages'
+
+/* the made-up presence of the two teachers */
+const online = { iyer: { online: true, text: 'Online' }, nair: presence('nair') }
 
 export default function Messages() {
-  const [all, setAll] = useState(threads)
-  const [id, setId] = useState(threads[0].id)
-  const [text, setText] = useState('')
-  const thread = all.find((t) => t.id === id)
+  const { list } = useMyMessages()
+  const [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get('to') ?? '')
+  const [drafts, setDrafts] = useState({})
+  const thread = list.find((t) => t.key === selected)
 
-  const send = (event) => {
-    event.preventDefault()
-    if (!text.trim()) return
-    setAll((list) => list.map((t) => (t.id === id ? { ...t, messages: [...t.messages, ['me', text.trim()]] } : t)))
-    setText('')
-  }
+  useEffect(() => {
+    if (thread?.unread) update((s) => { for (const id of thread.ids) for (const m of s.threads[id] ?? []) if (m.from === 'me') m.seen = true })
+  }, [selected, thread?.unread]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = (text, files) => update((s) => { (s.threads[thread.ids[0]] ??= []).push(newMessage('them', text, files)) })
+  const items = list.map((t) => ({ key: t.key, name: t.name, search: t.about, hint: t.about, online: online[t.key].online, last: t.last, unread: t.unread }))
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[18rem_1fr]">
-      <ul className="flex gap-2 max-lg:overflow-x-auto lg:flex-col">
-        {all.map((t) => (
-          <li key={t.id} className="max-lg:shrink-0">
-            <button type="button" aria-pressed={t.id === id} onClick={() => setId(t.id)} className={`w-full rounded-2xl border border-night/6 bg-white px-4 py-3 text-left aria-pressed:border-night ${ring}`}>
-              <span className="block text-sm font-semibold">{t.with}</span>
-              <span className="block text-xs text-night/55">{t.about}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Card className="flex min-h-[26rem] flex-col">
-        <h2 className="border-b border-night/8 pb-3 font-semibold">{thread.with}</h2>
-        <ul aria-live="polite" className="flex flex-1 flex-col justify-end gap-2 py-4">
-          {thread.messages.map(([from, body], i) => (
-            <li key={i} className={`max-w-[80%] rounded-3xl px-4 py-2.5 text-sm break-words ${from === 'me' ? 'self-end rounded-br-md bg-night text-ink' : 'self-start rounded-bl-md bg-ink'}`}>{body}</li>
-          ))}
-        </ul>
-        <form onSubmit={send} className="flex gap-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label={`Message to ${thread.with}`} placeholder="Write a message" className="h-12 min-w-0 flex-1 rounded-full border border-night/10 px-5 text-base outline-none focus:border-night sm:text-sm" />
-          <button type="submit" disabled={!text.trim()} aria-label="Send" className={`grid size-12 shrink-0 place-items-center rounded-full bg-night text-mint disabled:opacity-35 ${ring}`}><SendHorizontal size={18} aria-hidden /></button>
-        </form>
-      </Card>
+    <div className={frame}>
+      <Inbox items={items} selected={selected} onSelect={setSelected} searchLabel="Search teacher or subject" className={thread ? 'hidden' : 'flex'} />
+      <section aria-label={thread ? `Chat with ${thread.name}` : 'Chat'} className={`min-h-0 flex-col lg:flex ${thread ? 'flex' : 'hidden'}`}>
+        {thread ? (
+          <Chat key={selected} name={thread.name} subtitle={thread.about} online={online[selected]} messages={thread.messages} onSend={send} onBack={() => setSelected('')}
+            draft={drafts[selected] ?? ''} onDraft={(v) => setDrafts((d) => ({ ...d, [selected]: v }))} />
+        ) : (
+          <div className="m-auto max-w-xs p-6 text-center text-night/55">
+            <MessageCircle size={32} strokeWidth={1.5} aria-hidden className="mx-auto" />
+            <p className="mt-2 text-sm">Choose a teacher to read or start a conversation.</p>
+          </div>
+        )}
+      </section>
     </div>
   )
 }
