@@ -33,7 +33,7 @@ export default function PlanForm({ cls, classes, session, onClose }) {
     toast('Plan copied. Check it, then save.')
   }
   const materials = [...new Set(cls.modules.flatMap((m) => m.items.map((i) => i.title)))]
-  const outcomes = latest(cls)?.outcomes.filter(Boolean) ?? []
+  const outcomes = (latest(cls)?.clos ?? []).map((c) => c.text).filter(Boolean)
   const add = (name, line) => line && !v[name].includes(line) && set(name)(v[name].trim() ? `${v[name].trim()}\n${line}` : line)
   const suggest = (name, label, items) => items.length > 0 && (
     <select aria-label={label} value="" onChange={(e) => add(name, e.target.value)} className={`${field} !mt-1.5 !h-9`}>

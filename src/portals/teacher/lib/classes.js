@@ -8,3 +8,15 @@ export const classTitle = (c) => (c.name.toLowerCase().includes(c.subject.toLowe
 /* "CSE III-A" */
 export const group = (c) => `${c.programme.replace(/^\S+\s+/, '') || c.programme} ${roman[c.year] ?? c.year}-${c.section}`
 export const classOption = (c) => [c.id, classTitle(c)]
+
+/* "Mon, Wed 09:00", or the next dated session when no weekly pattern is set */
+export function scheduleText(c) {
+  if (c.weekly?.length) return [...Map.groupBy(c.weekly, (s) => s.start)].map(([start, slots]) => `${slots.map((s) => s.day).join(', ')} ${start}`).join('; ')
+  const next = upcoming(c)
+  return next ? `Next ${new Date(`${next.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${next.start}` : ''
+}
+export const roomOf = (c) => c.classroom || c.weekly?.find((s) => s.room)?.room || upcoming(c)?.room || ''
+function upcoming(c) {
+  const today = new Date().toLocaleDateString('en-CA')
+  return c.sessions.filter((s) => s.status !== 'cancelled' && s.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
+}

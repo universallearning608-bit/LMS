@@ -10,14 +10,14 @@ const reg = (s) => s.register.trim().toLowerCase()
 const me = student.register.toLowerCase()
 
 export default function JoinClass({ onClose }) {
-  const { classes } = useData()
+  const { classes, accounts } = useData()
   const [code, setCode] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [done, setDone] = useState('')
   const cls = classes.find((c) => c.status === 'published' && c.selfEnrol && c.joinCode === code.trim().toUpperCase())
   const enrolled = cls?.students.some((s) => s.status === 'active' && reg(s) === me)
   const waiting = cls?.requests?.some((r) => reg(r) === me && r.status === 'pending')
-  const blocked = !cls ? '' : enrolled ? 'You are already in this class.' : waiting ? 'Your request is waiting for the teacher.' : seatsLeft(cls) < 1 ? 'This class is full.' : ''
+  const blocked = !cls ? '' : accounts?.[me]?.status ? 'Your account is not active. Ask your teacher to restore it.' : enrolled ? 'You are already in this class.' : waiting ? 'Your request is waiting for the teacher.' : seatsLeft(cls) < 1 ? 'This class is full.' : ''
   const needs = cls?.prerequisites ?? []
 
   const join = (e) => {

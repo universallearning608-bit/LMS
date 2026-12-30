@@ -39,8 +39,8 @@ export default function Overview({ cls, open }) {
         <Card>
           <Heading>{steps.length ? 'Finish setting up' : 'Student self-enrolment'}</Heading>
           {steps.length > 0
-            ? <ul className="space-y-2">{steps.map(([text, , tab]) => <li key={tab}><button type="button" className={link} onClick={() => open(tab)}>{text}</button></li>)}</ul>
-            : <p className={note}>{cls.selfEnrol ? <>Class code <strong className="font-mono text-lg text-night">{cls.joinCode}</strong></> : 'Self-enrolment is off. Turn it on in Class settings.'}</p>}
+            ? <ul className="space-y-2">{steps.map(([text, , tab]) => <li key={tab}>{tab === 'students' ? <a className={link} href={`/teacher/students?class=${cls.id}`}>{text} in Student management</a> : <button type="button" className={link} onClick={() => open(tab)}>{text}</button>}</li>)}</ul>
+            : <p className={note}>{cls.selfEnrol ? <>Class code <strong className="font-mono text-lg text-night">{cls.joinCode}</strong></> : <>Self-enrolment is off. Turn it on in <a className={link} href={`/teacher/students?class=${cls.id}`}>Student management</a>.</>}</p>}
         </Card>
       </div>
     </div>

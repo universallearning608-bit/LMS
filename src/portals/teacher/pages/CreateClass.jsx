@@ -1,35 +1,33 @@
-/* Create a class in four steps: details, curriculum, students, review. Nothing is saved to the portal
-   until the last step; the form is kept for this tab, so a refresh does not lose it. */
-import { ArrowLeft, ArrowRight, Check, Upload } from 'lucide-react'
+/* Create a class in three steps: details, curriculum, review. Nothing is saved to the portal until the
+   last step; the form is kept for this tab, so a refresh does not lose it. Students are added
+   afterwards, in Student management. */
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Card, Heading, ring } from '../../../components/portal/ui'
-import { uid } from '../../../content/model'
 import CurriculumView from '../../../curriculum/View'
 import { announce, blankDoc, copyDoc, isEmpty, normalise, publishDoc, publishProblems, reusable, saveDraft, syncModules } from '../../../curriculum/model'
 import Summary from '../../../curriculum/Summary'
 import CurriculumEditor from '../components/curriculum/Editor'
 import { Chip, field, link, note } from '../components/kit'
 import { classTitle, years } from '../lib/classes'
-import { csv, download, readRoster, rosterTemplate } from '../lib/office'
-import { sendInvites } from '../services/demo'
-import { accountClash, accountKey, directory } from '../services/directory'
 import { toast } from '../services/notify'
 import { blankClass, fromTemplate, update, useData } from '../services/teacherApi'
 import { faculty, tenant } from '../services/tenant'
-import { Existing } from './class/Students'
+import { days } from '../components/sessionForm'
+import { syncWeekly } from '../components/weeklyTimetable'
+import { educatorOptions } from './Classes'
 
 const STORE = 'learnivora-new-class'
-const STEPS = ['Class details', 'Curriculum', 'Students', 'Review and create']
+const STEPS = ['Class details', 'Curriculum', 'Review and create']
 const roman = { 'First Year': 'I', 'Second Year': 'II', 'Third Year': 'III', 'Fourth Year': 'IV' }
 
 const fresh = () => ({
   step: 0,
-  details: { subject: '', code: '', department: tenant.departments[0], programme: tenant.programmes[0], academicYear: tenant.academicYear, year: years[0], semester: '1', section: '', capacity: '60', description: '' },
+  details: { subject: '', code: '', department: tenant.departments[0], programme: tenant.programmes[0], academicYear: tenant.academicYear, year: years[0], semester: '1', section: '', capacity: '60', description: '', name: '', classroom: '', educatorId: faculty.id, days: [], period: tenant.periods[0][0] },
   source: 'scratch', from: '', carry: false, doc: blankDoc(), publish: true,
-  students: [], selfEnrol: false, approval: true, prerequisites: '', invite: true,
 })
 const restore = () => {
-  try { const v = JSON.parse(sessionStorage.getItem(STORE)); if (v?.details && v.doc) return { ...v, doc: normalise(v.doc) } } catch { /* start again */ }
+  try { const v = JSON.parse(sessionStorage.getItem(STORE)); if (v?.details && v.doc) return { ...v, step: Math.min(v.step, 2), details: { ...fresh().details, ...v.details }, doc: normalise(v.doc) } } catch { /* start again */ }
   return fresh()
 }
 
@@ -38,6 +36,9 @@ const className = (d) => `${d.programme.replace(/^\S+\s+/, '') || d.programme} $
 
 function detailErrors(d, classes) {
   const e = {}
+  if (d.days.length && !d.classroom.trim()) e.classroom = 'Name the room for these periods.'
+  const busy = classes.find((c) => c.status !== 'archived' && c.weekly?.some((s) => s.start === d.period && d.days.includes(s.day)))
+  if (busy) e.period = `${classTitle(busy)} already meets then.`
   for (const k of ['subject', 'code', 'academicYear', 'section']) if (!d[k].trim()) e[k] = 'This is needed.'
   if (!(Number(d.semester) >= 1 && Number(d.semester) <= 12)) e.semester = 'Enter a number from 1 to 12.'
   if (!(Number.isInteger(Number(d.capacity)) && Number(d.capacity) >= 1 && Number(d.capacity) <= 500)) e.capacity = 'Enter a number from 1 to 500.'
@@ -47,33 +48,34 @@ function detailErrors(d, classes) {
 }
 
 export default function CreateClass() {
-  const { classes } = useData()
+  const { classes, holidays } = useData()
   const [form, setForm] = useState(restore)
   const [touched, setTouched] = useState({})
-  const { step, details, doc, students } = form
+  const { step, details, doc } = form
   const patch = (p) => setForm((f) => ({ ...f, ...p }))
   const setDoc = (change) => setForm((f) => { const next = structuredClone(f.doc); change(next); return { ...f, doc: next } })
   useEffect(() => { try { sessionStorage.setItem(STORE, JSON.stringify(form)) } catch { /* lasts until a refresh */ } }, [form])
 
   const errors = detailErrors(details, classes)
   const problems = form.publish ? publishProblems(doc, details.programme) : []
-  const over = students.length - Number(details.capacity)
-  const stepOk = [!Object.keys(errors).length, !problems.length, over <= 0 && !errors.capacity, true]
+  const stepOk = [!Object.keys(errors).length, !problems.length, true]
   const reach = (n) => stepOk.slice(0, n).every(Boolean)
   const go = (n) => { patch({ step: n }); window.scrollTo(0, 0) }
-  const prerequisites = form.prerequisites.split('\n').map((x) => x.trim()).filter(Boolean)
 
   const leave = () => { sessionStorage.removeItem(STORE); window.location.href = '/teacher/classes' }
 
   const create = (status) => {
-    const { subject, code, academicYear, section, semester, capacity, ...rest } = details
-    const cls = blankClass({ ...rest, campus: tenant.campuses[0], subject: subject.trim(), name: className(details), code: code.trim(), academicYear: academicYear.trim(), section: section.trim(), semester: String(Number(semester)), capacity: Number(capacity), expected: Number(capacity) }, classes.length)
+    const { subject, code, academicYear, section, semester, capacity, name, classroom, days: taught, period, ...rest } = details
+    const cls = blankClass({ ...rest, campus: tenant.campuses[0], subject: subject.trim(), name: name.trim() || className(details), code: code.trim(), academicYear: academicYear.trim(), section: section.trim(), semester: String(Number(semester)), capacity: Number(capacity), expected: Number(capacity), classroom: classroom.trim() }, classes.length)
     const source = classes.find((c) => c.id === form.from)
     if (form.source === 'reuse' && form.carry && source) fromTemplate(cls, source)
     delete cls.curriculum
-    Object.assign(cls, { status, selfEnrol: form.selfEnrol, approval: form.selfEnrol && form.approval, prerequisites, requests: [] })
-    const sendNow = status === 'published' && form.invite
-    cls.students = students.map((s) => ({ ...s, status: 'active', invite: { status: 'Not sent', at: '' } }))
+    Object.assign(cls, { status, requests: [] })
+    if (taught.length) {
+      const [start, end] = tenant.periods.find((p) => p[0] === period)
+      cls.weekly = days.filter((d) => taught.includes(d)).map((day) => ({ day, start, end, type: 'Lecture', delivery: 'In-person', room: classroom.trim(), link: '' }))
+      syncWeekly(cls, holidays)
+    }
     if (!isEmpty(doc)) {
       if (form.publish) {
         publishDoc(cls, doc)
@@ -83,10 +85,9 @@ export default function CreateClass() {
     }
     cls.log = [{ at: new Date().toISOString(), text: 'Class created' }]
     update((s) => { s.classes.push(cls) })
-    if (sendNow && cls.students.length) sendInvites(cls.id, cls.students.map((s) => s.id))
     toast(`${classTitle(cls)} created${status === 'published' ? ' and published' : ' as a draft'}`)
     sessionStorage.removeItem(STORE)
-    window.location.href = `/teacher/class?id=${cls.id}&tab=overview`
+    window.location.href = `/teacher/class-management?created=${cls.id}`
   }
 
   const input = (name, label, props = {}, options) => {
@@ -126,7 +127,8 @@ export default function CreateClass() {
         <Card>
           <Heading>Class details</Heading>
           <div className="grid gap-4 sm:grid-cols-2">
-            {input('subject', 'Subject / class name', { placeholder: 'For example: Data Structures' })}
+            {input('subject', 'Subject', { placeholder: 'For example: Data Structures' })}
+            {input('name', 'Class name (optional)', { placeholder: details.section.trim() ? className(details) : 'Made from programme, year and section' })}
             {input('code', 'Course code', { placeholder: 'For example: CS501' })}
             {input('department', 'Department', {}, tenant.departments)}
             {input('programme', 'Programme', {}, tenant.programmes)}
@@ -136,6 +138,30 @@ export default function CreateClass() {
             {input('section', 'Section', { placeholder: 'For example: A' })}
             {input('capacity', 'Maximum student capacity', { type: 'number', min: 1, max: 500 })}
             {input('description', 'Description (optional)')}
+            <div>
+              <label htmlFor="c-educator" className="text-sm font-medium">Assigned educator</label>
+              <select id="c-educator" className={field} value={details.educatorId} onChange={(e) => patch({ details: { ...details, educatorId: e.target.value } })}>{educatorOptions.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+            </div>
+          </div>
+          <h3 className="mt-5 mb-2 text-sm font-semibold">Schedule and classroom (optional)</h3>
+          <fieldset>
+            <legend className="text-sm font-medium">Teaching days</legend>
+            <div className="mt-1.5 flex flex-wrap gap-2">{days.map((d) => (
+              <label key={d} className="flex cursor-pointer items-center gap-2 rounded-full border border-night/12 px-3 py-2 text-sm has-checked:border-night has-checked:bg-night has-checked:text-ink">
+                <input type="checkbox" className="size-3.5 accent-mint" checked={details.days.includes(d)} onChange={(e) => patch({ details: { ...details, days: e.target.checked ? [...details.days, d] : details.days.filter((x) => x !== d) } })} />{d}
+              </label>
+            ))}</div>
+          </fieldset>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="c-period" className="text-sm font-medium">Period</label>
+              <select id="c-period" className={field} value={details.period} aria-invalid={Boolean(errors.period)} onChange={(e) => patch({ details: { ...details, period: e.target.value } })}>{tenant.periods.map(([a, b]) => <option key={a} value={a}>{a} to {b}</option>)}</select>
+              {errors.period && <p className="mt-1 text-xs font-medium text-[#a4452b]">{errors.period}</p>}
+            </div>
+            <div>
+              {input('classroom', 'Classroom', { placeholder: 'For example: LH-204' })}
+              {errors.classroom && !touched.classroom && <p className="mt-1 text-xs font-medium text-[#a4452b]">{errors.classroom}</p>}
+            </div>
           </div>
         </Card>
       )}
@@ -176,23 +202,13 @@ export default function CreateClass() {
         </>
       )}
 
-      {step === 2 && <Enrolment form={form} patch={patch} classes={classes} over={over} capacityError={errors.capacity} />}
-
-      {step === 3 && (
+      {step === 2 && (
         <>
           <Card>
             <Edit title="Class details" onClick={() => go(0)} />
             <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              {[['Subject / class name', details.subject], ['Course code', details.code], ['Department', details.department], ['Programme', details.programme], ['Academic year', details.academicYear], ['Year', details.year], ['Semester', details.semester], ['Section', details.section], ['Capacity', details.capacity], ...(details.description ? [['Description', details.description]] : [])].map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-night/6 pb-1.5"><dt className="text-night/55">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
+              {[['Class name', details.name.trim() || className(details)], ['Subject', details.subject], ['Course code', details.code], ['Department', details.department], ['Programme', details.programme], ['Academic year', details.academicYear], ['Year', details.year], ['Semester', details.semester], ['Section', details.section], ['Capacity', details.capacity], ['Assigned educator', educatorOptions.find(([id]) => id === details.educatorId)?.[1]], ['Schedule', details.days.length ? `${days.filter((d) => details.days.includes(d)).join(', ')} ${details.period}` : 'Not set yet'], ['Classroom', details.classroom || 'Not set yet'], ...(details.description ? [['Description', details.description]] : [])].map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-night/6 pb-1.5"><dt className="text-night/55">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
             </dl>
-          </Card>
-          <Card>
-            <Edit title="Students and enrolment" onClick={() => go(2)} />
-            <p className="text-sm">{students.length} of {details.capacity} seats filled. Self-enrolment {form.selfEnrol ? (form.approval ? 'on, you approve each request' : 'on, students join straight away') : 'off'}.</p>
-            {prerequisites.length > 0 && <p className="mt-1 text-sm">Prerequisites: {prerequisites.join('; ')}</p>}
-            {students.length > 0
-              ? <ul className="mt-3 max-h-72 divide-y divide-night/8 overflow-y-auto text-sm">{students.map((s) => <li key={s.id} className="flex flex-wrap justify-between gap-x-4 py-2"><span className="font-medium">{s.name}</span><span className="text-night/55">{s.register}, {s.email}</span></li>)}</ul>
-              : <p className={`mt-2 ${note}`}>No students yet. You can add them after creating the class.</p>}
           </Card>
           <Card>
             <Edit title="Curriculum" onClick={() => go(1)} />
@@ -209,11 +225,11 @@ export default function CreateClass() {
 
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="light" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft size={15} aria-hidden /> Back</Button>
-        {step < 3
+        {step < 2
           ? <Button disabled={!stepOk[step]} onClick={() => go(step + 1)}>Next: {STEPS[step + 1]} <ArrowRight size={15} aria-hidden /></Button>
           : <div className="flex flex-wrap gap-2">
-              <Button variant="light" disabled={!reach(3)} onClick={() => create('draft')}>Create as draft</Button>
-              <Button disabled={!reach(3)} onClick={() => create('published')}>Create and publish to students</Button>
+              <Button variant="light" disabled={!reach(2)} onClick={() => create('draft')}>Create as draft</Button>
+              <Button disabled={!reach(2)} onClick={() => create('published')}>Create and publish</Button>
             </div>}
       </div>
     </div>
@@ -221,119 +237,3 @@ export default function CreateClass() {
 }
 
 const Edit = ({ title, onClick }) => <div className="flex items-baseline justify-between gap-3"><Heading>{title}</Heading><button type="button" className={link} onClick={onClick}>Edit</button></div>
-
-const blankStudent = { name: '', register: '', email: '' }
-
-function Enrolment({ form, patch, classes, over, capacityError }) {
-  const { details, students } = form
-  const accounts = directory(classes)
-  const [panel, setPanel] = useState('')
-  const [one, setOne] = useState(blankStudent)
-  const [report, setReport] = useState(null) // { added, rejected: [[row, reason]] } or { error }
-  const room = Number(details.capacity) - students.length
-
-  const why = (row, list) => {
-    if (!row.name.trim()) return 'Name is missing'
-    if (!row.register.trim()) return 'Roll number is missing'
-    if (!/^\S+@\S+\.\S+$/.test(row.email.trim())) return 'Email is not valid'
-    if (list.some((s) => accountKey(s) === accountKey(row))) return 'Already on the list'
-    if (list.some((s) => s.email.toLowerCase() === row.email.trim().toLowerCase())) return 'Email is already on the list'
-    return accountClash(row, accounts)
-  }
-  /* an existing account is enrolled as it is, keeping one id across classes */
-  const record = (row) => {
-    const known = accounts.get(accountKey(row))
-    const base = known ?? row
-    return {
-      id: known?.id ?? uid(), name: base.name.trim(), register: base.register.trim(), email: base.email.trim(), phone: base.phone ?? '', regId: base.regId ?? '',
-      department: base.department || details.department, programme: base.programme || details.programme, semester: base.semester || Number(details.semester),
-    }
-  }
-  const addMany = (rows) => {
-    const list = [...students]
-    const rejected = []
-    rows.forEach((row, i) => {
-      const reason = why(row, list) || (list.length >= Number(details.capacity) && 'Class is full')
-      if (reason) rejected.push([i + 1, row.name || row.register || 'Empty row', reason])
-      else list.push(record(row))
-    })
-    patch({ students: list })
-    return { added: list.length - students.length, rejected }
-  }
-  const importFile = async (file) => {
-    if (!file) return
-    setReport(null)
-    if (!/\.(csv|xlsx|docx)$/i.test(file.name) || file.size > 5 * 1048576) return setReport({ error: 'Choose a CSV, XLSX or DOCX file up to 5 MB.' })
-    try {
-      const rows = await readRoster(file)
-      setReport(rows.length ? addMany(rows) : { error: 'The table has headings but no students.' })
-    } catch {
-      setReport({ error: 'No student table was found. The file needs Student Name and Roll Number headings.' })
-    }
-  }
-  const oneError = one.name && one.register && one.email ? why(one, students) : ''
-  const canAdd = one.name.trim() && one.register.trim() && one.email.trim() && !oneError && room > 0
-
-  return (
-    <>
-      <Card>
-        <Heading>Enrolment settings</Heading>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-medium">Enrolment capacity
-            <input type="number" min="1" max="500" value={details.capacity} aria-invalid={Boolean(capacityError) || over > 0} onChange={(e) => patch({ details: { ...details, capacity: e.target.value } })} className={field} />
-            {(capacityError || over > 0) && <span className="mt-1 block text-xs font-medium text-[#a4452b]">{capacityError || `${students.length} students are already on the list.`}</span>}
-          </label>
-          <label className="block text-sm font-medium">Prerequisites (optional)
-            <textarea rows={3} value={form.prerequisites} placeholder="One per line, e.g. Programming in C (CS101)" onChange={(e) => patch({ prerequisites: e.target.value })} className={`${field} !h-auto py-3`} />
-          </label>
-        </div>
-        <div className="mt-3 space-y-2 text-sm">
-          <label className="flex items-center gap-3"><input type="checkbox" className="size-4 accent-night" checked={form.selfEnrol} onChange={(e) => patch({ selfEnrol: e.target.checked })} />Allow self-enrolment with a class code (shown after the class is created)</label>
-          {form.selfEnrol && <label className="ml-7 flex items-center gap-3"><input type="checkbox" className="size-4 accent-night" checked={form.approval} onChange={(e) => patch({ approval: e.target.checked })} />I approve each request before the student joins</label>}
-          <label className="flex items-center gap-3"><input type="checkbox" className="size-4 accent-night" checked={form.invite} onChange={(e) => patch({ invite: e.target.checked })} />Email invitations when the class is published (simulated)</label>
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Heading>Students ({students.length} of {details.capacity})</Heading>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="light" onClick={() => setPanel('existing')}>Choose existing students</Button>
-            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-night/12 bg-white px-5 text-sm font-medium focus-within:border-night hover:border-night/35">
-              <Upload size={15} aria-hidden /> Import CSV or Excel
-              <input type="file" accept=".csv,.xlsx,.docx" aria-label="Import student file" className="sr-only" onChange={(e) => { importFile(e.target.files[0]); e.target.value = '' }} />
-            </label>
-          </div>
-        </div>
-        <p className={`mb-3 ${note}`}>Template: <button type="button" className={link} onClick={() => download('Student list template.xlsx', rosterTemplate('xlsx'))}>Excel</button>{' '}<button type="button" className={link} onClick={() => download('Student list template.csv', rosterTemplate('csv'))}>CSV</button></p>
-
-        {panel === 'existing' && <Existing cls={{ students: students.map((s) => ({ ...s, status: 'active' })) }} accounts={accounts} onClose={() => setPanel('')} onAdd={(rows) => setReport(addMany(rows))} />}
-
-        <form className="grid gap-2 sm:grid-cols-[1fr_10rem_1fr_auto]" onSubmit={(e) => { e.preventDefault(); if (!canAdd) return; addMany([one]); setOne(blankStudent) }}>
-          {[['name', 'Full name'], ['register', 'Roll number'], ['email', 'Email']].map(([k, label]) => <input key={k} aria-label={label} placeholder={label} type={k === 'email' ? 'email' : 'text'} value={one[k]} onChange={(e) => setOne({ ...one, [k]: e.target.value })} className={`${field} !mt-0`} />)}
-          <Button type="submit" className="!h-11" disabled={!canAdd}>Add</Button>
-        </form>
-        {(oneError || room <= 0) && <p className="mt-1 text-xs font-medium text-[#a4452b]">{oneError || 'The class is full. Raise the capacity to add more.'}</p>}
-
-        {report && (
-          <div role="status" className="mt-3 rounded-2xl bg-night/4 p-3 text-sm">
-            {report.error ? <p className="font-medium text-[#a4452b]">{report.error}</p> : <p className="font-medium">{report.added} added{report.rejected.length > 0 && `, ${report.rejected.length} left out`}</p>}
-            {report.rejected?.slice(0, 8).map(([n, who, reason]) => <p key={n} className="text-night/65">Row {n}, {who}: {reason}</p>)}
-            {report.rejected?.length > 0 && <button type="button" className={link} onClick={() => download('Rows left out.csv', csv([['Row', 'Student', 'Reason'], ...report.rejected.map(([n, w, r]) => [String(n), w, r])]))}>Download the list</button>}
-          </div>
-        )}
-
-        {students.length > 0 ? (
-          <ul className="mt-3 max-h-80 divide-y divide-night/8 overflow-y-auto text-sm">
-            {students.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0"><span className="block font-medium">{s.name}</span><span className="block truncate text-night/55">{s.register}, {s.email}</span></span>
-                <button type="button" className={link} aria-label={`Remove ${s.name}`} onClick={() => patch({ students: students.filter((x) => x.id !== s.id) })}>Remove</button>
-              </li>
-            ))}
-          </ul>
-        ) : <p className={`mt-3 ${note}`}>No students added yet.</p>}
-      </Card>
-    </>
-  )
-}

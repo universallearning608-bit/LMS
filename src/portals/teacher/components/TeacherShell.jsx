@@ -41,7 +41,7 @@ export default function TeacherShell({ portal, base, path, children }) {
     const queries = c.posts.filter((p) => p.type === 'discussion' && !p.resolved && !p.replies.length).length
     const joining = (c.requests ?? []).filter((r) => r.status === 'pending').length
     return [
-      ...(joining ? [{ key: `${c.id}j`, href: url('students'), title: `${joining} request${joining > 1 ? 's' : ''} to join`, body: c.subject }] : []),
+      ...(joining ? [{ key: `${c.id}j`, href: `${base}/students?view=requests`, title: `${joining} request${joining > 1 ? 's' : ''} to join`, body: c.subject }] : []),
       ...(data.profile.prefs.submissions ? toMark(c).map((x) => ({ key: x.id, href: url(x.tab), title: `${x.count} to mark: ${x.title}`, body: c.subject })) : []),
       ...(data.profile.prefs.queries && queries ? [{ key: `${c.id}q`, href: url('forum'), title: `${queries} unanswered question${queries > 1 ? 's' : ''}`, body: c.subject }] : []),
       ...(data.profile.prefs.attendance && risk ? [{ key: `${c.id}r`, href: url('performance'), title: `${risk} students need support`, body: c.subject }] : []),

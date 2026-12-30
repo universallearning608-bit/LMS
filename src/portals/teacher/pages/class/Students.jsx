@@ -6,9 +6,10 @@ import { active, attendance, average, total } from '../../lib/grades'
 import { csv, download, readRoster, rosterTemplate, xlsx } from '../../lib/office'
 import { classOption, classTitle } from '../../lib/classes'
 import { sendInvites } from '../../services/demo'
-import { accountClash, accountKey, directory } from '../../services/directory'
+import { accountClash, accountKey } from '../../services/directory'
+import { ACCOUNT, accountsOf, decideRequest, enrol, heldStatus, saveProfile } from '../../services/students'
 import { confirm, toast } from '../../services/notify'
-import { uid, update, updateClass, useData } from '../../services/teacherApi'
+import { joinCode, update, updateClass, useData } from '../../services/teacherApi'
 import { tenant } from '../../services/tenant'
 import { ENROLMENT, pendingInvite, seatsLeft } from '../../lib/enrolment'
 import ActionMenu from '../../components/management/ActionMenu'
@@ -28,14 +29,11 @@ function problem(row, taken) {
   return ''
 }
 
-/* the same person keeps one id across classes, so messages and records line up */
-const idFor = (classes, register) => classes.flatMap((c) => c.students).find((s) => key(s) === register.trim().toLowerCase())?.id ?? uid()
-
-const studentFields = (cls, student, accounts) => [
-  { name: 'email', label: 'Email address', type: 'email', required: true, hint: 'The invitation goes to this address.', check: (v) => [...accounts.values()].some((a) => a.id !== student?.id && a.email.toLowerCase() === v.trim().toLowerCase()) && !student && 'Another student already uses this email. Use Choose existing students.' },
+export const studentFields = (cls, student, accounts) => [
+  { name: 'email', label: 'Email address', type: 'email', required: true, hint: 'The invitation goes to this address.', check: (v) => [...accounts.values()].some((a) => a.id !== student?.id && a.email.toLowerCase() === v.trim().toLowerCase()) && 'Another student already uses this email.' },
   { name: 'name', label: 'Full name', required: true },
   { name: 'register', label: 'Roll number', required: true, check: (v, all) => {
-    if (cls.students.some((s) => s.id !== student?.id && key(s) === v.trim().toLowerCase())) return 'Another student in this class has this ID.'
+    if (cls?.students.some((s) => s.id !== student?.id && key(s) === v.trim().toLowerCase())) return 'Another student in this class has this ID.'
     const owner = accounts.get(v.trim().toLowerCase())
     if (!owner || owner.id === student?.id) return false
     return student || owner.name.toLowerCase() !== all.name.trim().toLowerCase() ? `This ID belongs to ${owner.name}.` : false
@@ -48,8 +46,10 @@ const studentFields = (cls, student, accounts) => [
 ]
 
 export default function Students({ cls }) {
-  const { classes } = useData()
-  const accounts = directory(classes)
+  const data = useData()
+  const { classes } = data
+  const accounts = accountsOf(data)
+  const closed = cls.status === 'archived'
   const [panel, setPanel] = useState(() => { // {type, student?, ids?}
     const add = new URLSearchParams(window.location.search).get('add')
     return ['import', 'one', 'existing'].includes(add) ? { type: add } : null
@@ -63,44 +63,16 @@ export default function Students({ cls }) {
   const unsent = enrolled.filter(pendingInvite)
 
   const exportRows = () => [['Name', 'Roll number', 'Registration ID', 'Email', 'Department', 'Programme', 'Semester', 'Status', 'Invitation', 'Attendance %', 'Marks %'], ...list.map((s) => [s.name, s.register, s.regId ?? '', s.email, s.department, s.programme, String(s.semester ?? ''), ENROLMENT[s.status]?.[0] ?? s.status, s.invite?.status ?? '', attendance(cls, s.id).percent ?? '', total(cls, s.id) ?? ''])]
-  const full = (extra) => {
-    if (extra <= seatsLeft(cls)) return false
-    toast(`${classTitle(cls)} has ${Math.max(0, seatsLeft(cls))} free seats. Raise the capacity in Class management first.`, 'bad')
-    return true
-  }
-  const enrol = (rows, how) => {
-    const ids = []
-    const here = new Set(active(cls).map(key))
-    if (full(rows.filter((r) => !here.has(key(r))).length)) return ids
-    updateClass(cls.id, (c) => {
-      for (const r of rows) {
-        /* an existing account is enrolled as it is; its details are not overwritten by the file */
-        const known = accounts.get(accountKey(r))
-        const filled = known
-          ? { name: known.name, register: known.register, email: known.email, department: known.department, programme: known.programme, semester: known.semester, phone: known.phone, regId: known.regId }
-          : { ...r, department: r.department || c.department, programme: r.programme || c.programme, semester: r.semester || c.semester }
-        const old = c.students.find((s) => key(s) === key(r))
-        if (old) { Object.assign(old, known ? {} : filled, { status: 'active' }); ids.push(old.id) }
-        else { const id = idFor(classes, r.register); ids.push(id); c.students.push({ phone: '', ...filled, id, status: 'active', invite: { status: 'Not sent', at: '' } }) }
-      }
-    }, how)
-    return ids
-  }
-  const setStatus = (s, status, note) => !(status === 'active' && full(1)) && updateClass(cls.id, (c) => { c.students.find((x) => x.id === s.id).status = status }, `${note} ${s.name}`)
-  const deactivate = async (s) => await confirm(`Deactivate ${s.name}?`, 'They leave the roster and lose access to this class until you activate them again. Records are kept.', 'Deactivate') && setStatus(s, 'inactive', 'Deactivated')
+  const add = (rows, note) => enrol(data, cls, rows, note)
+  const setStatus = (s, status, note) => !(status === 'active' && seatsLeft(cls) < 1 && (toast('The class is full. Raise the capacity in Class management first.', 'bad'), true))
+    && updateClass(cls.id, (c) => { const x = c.students.find((y) => y.id === s.id); x.status = status; delete x.held }, `${note} ${s.name}`)
   const remove = async (s) => await confirm(`Remove ${s.name} from this class?`, 'They leave the roster. Their attendance, submissions and marks are kept in their history.', 'Remove') && setStatus(s, 'removed', 'Removed')
   const mean = (f) => { const v = average(enrolled.map(f)); return v == null ? '-' : `${v}%` }
 
-  if (panel?.type === 'import') return <Import cls={cls} accounts={accounts} onAdd={enrol} onDone={() => setPanel(null)} />
+  if (panel?.type === 'import') return <Import cls={cls} accounts={accounts} onAdd={add} onDone={() => setPanel(null)} />
 
-  const requests = (cls.requests ?? []).filter((r) => r.status === 'pending')
-  const decide = (r, yes) => {
-    if (yes) {
-      const { id, at, status, ...who } = r
-      if (!enrol([who], `Approved ${r.name}`).length) return
-    }
-    updateClass(cls.id, (c) => { c.requests.find((x) => x.id === r.id).status = yes ? 'approved' : 'declined' }, yes ? undefined : `Declined ${r.name}`)
-  }
+  const requests = closed ? [] : (cls.requests ?? []).filter((r) => r.status === 'pending')
+  const decide = (r, yes) => decideRequest(data, cls, r, yes)
 
   return (
     <>
@@ -118,17 +90,18 @@ export default function Students({ cls }) {
           </ul>
         </Card>
       )}
+      {closed ? <p className={`mb-3 ${note}`}>This class is archived. Its enrolment history and records are kept and can be read, not changed.</p> : <Joining cls={cls} />}
       <div className="mb-3"><Stats items={[['Active students', `${enrolled.length} of ${cls.capacity}`], ['Inactive', cls.students.filter((s) => s.status === 'inactive').length], ['Pending invitations', unsent.length], ['Average attendance', mean((s) => attendance(cls, s.id).percent)], ['Average marks', mean((s) => total(cls, s.id))]]} /></div>
       <Bar>
         <div className="mr-auto flex flex-wrap gap-2">
           <Search value={search} onChange={setSearch} label="Search name or roll number" />
           <Pick label="Status" value={show} onChange={setShow} options={[['', 'All on file'], ['active', 'Active'], ['inactive', 'Inactive'], ['withdrawn', 'Transferred or withdrawn'], ['removed', 'Removed'], ['pending', 'Invitation pending']]} />
         </div>
-        {unsent.length > 0 && <Button variant="light" onClick={() => setPanel({ type: 'invite', ids: unsent.map((s) => s.id) })}>Invite {unsent.length} pending</Button>}
+        {!closed && unsent.length > 0 && <Button variant="light" onClick={() => setPanel({ type: 'invite', ids: unsent.map((s) => s.id) })}>Invite {unsent.length} pending</Button>}
         <Button variant="light" disabled={!list.length} onClick={() => download(`${cls.code} students.xlsx`, xlsx(exportRows()))}><Download size={15} aria-hidden /> Excel</Button>
         <Button variant="light" disabled={!list.length} onClick={() => download(`${cls.code} students.csv`, csv(exportRows()))}>CSV</Button>
-        <Button variant="light" onClick={() => setPanel({ type: 'import' })}><Upload size={15} aria-hidden /> Bulk import</Button>
-        <Button onClick={() => setPanel({ type: 'add' })}><Plus size={16} aria-hidden /> Add students</Button>
+        {!closed && <Button variant="light" onClick={() => setPanel({ type: 'import' })}><Upload size={15} aria-hidden /> Bulk import</Button>}
+        {!closed && <Button onClick={() => setPanel({ type: 'add' })}><Plus size={16} aria-hidden /> Add students</Button>}
       </Bar>
 
       {panel?.type === 'add' && (
@@ -146,28 +119,28 @@ export default function Students({ cls }) {
           onSubmit={(v) => {
             if (!panel.student) {
               const { send, ...details } = v
-              const ids = enrol([details], `Enrolled ${details.name}`)
+              const ids = add([details], `Enrolled ${details.name}`)
               if (send && ids.length) sendInvites(cls.id, ids)
               return
             }
-            /* one account: the change shows in every class they take */
-            update((d) => { for (const c of d.classes) for (const s of c.students) if (s.id === panel.student.id) Object.assign(s, v) })
+            saveProfile(panel.student, v)
             toast(`Saved ${v.name}`)
           }} />
       )}
-      {panel?.type === 'existing' && <Existing cls={cls} accounts={accounts} onAdd={enrol} onClose={() => setPanel(null)} />}
+      {panel?.type === 'existing' && <Existing cls={cls} accounts={accounts} onAdd={add} onClose={() => setPanel(null)} />}
       {panel?.type === 'invite' && <Invite cls={cls} ids={panel.ids} onClose={() => setPanel(null)} />}
       {panel?.type === 'transfer' && <Transfer key={panel.student.id} cls={cls} student={panel.student} classes={classes} onClose={() => setPanel(null)} />}
       {panel?.type === 'report' && <Report cls={cls} student={panel.student} onClose={() => setPanel(null)} />}
 
       <Table
         head={['Student', 'Roll number', 'Attendance', 'Marks', 'Status', '']}
-        empty={cls.students.length ? 'No students match.' : 'No students yet. Add one or import a list.'}
+        empty={cls.students.length ? 'No students match.' : closed ? 'This class had no students.' : 'No students yet. Add one or import a list.'}
         rows={list.map((s) => {
           const a = attendance(cls, s.id).percent
           const t = total(cls, s.id)
           const invite = s.invite?.status ?? 'Not sent'
-          const [state, tone] = ENROLMENT[s.status] ?? ENROLMENT.withdrawn
+          const held = heldStatus(data, s)
+          const [state, tone] = held && s.status === 'inactive' ? ACCOUNT[held] : ENROLMENT[s.status] ?? ENROLMENT.withdrawn
           return {
             key: s.id,
             sort: [s.name, s.register, a ?? -1, t ?? -1, s.status],
@@ -178,19 +151,34 @@ export default function Students({ cls }) {
               <span className="flex flex-col items-start gap-1"><Chip tone={tone}>{state}</Chip>{s.status === 'active' && invite !== 'Sent' && <span className="text-xs whitespace-nowrap text-night/50">Invitation: {invite.toLowerCase()}</span>}</span>,
               <span className="flex justify-end"><ActionMenu label={`Actions for ${s.name}`} items={[
                 ['View profile', () => setPanel({ type: 'report', student: s })],
-                ['Edit details', () => setPanel({ type: 'edit', student: s })],
-                pendingInvite(s) && [invite === 'Not sent' ? 'Send invitation' : 'Resend invitation', () => sendInvites(cls.id, [s.id])],
-                s.status === 'active' && ['Transfer to another class', () => setPanel({ type: 'transfer', student: s })],
-                s.status === 'active' && ['Deactivate', () => deactivate(s)],
-                s.status === 'inactive' && ['Activate', () => setStatus(s, 'active', 'Activated')],
-                ['withdrawn', 'removed'].includes(s.status) && ['Restore to class', () => setStatus(s, 'active', 'Restored')],
-                s.status !== 'removed' && ['Remove from class', () => remove(s)],
+                !closed && ['Edit details', () => setPanel({ type: 'edit', student: s })],
+                !closed && pendingInvite(s) && [invite === 'Not sent' ? 'Send invitation' : 'Resend invitation', () => sendInvites(cls.id, [s.id])],
+                !closed && s.status === 'active' && ['Transfer to another class', () => setPanel({ type: 'transfer', student: s })],
+                !closed && !held && s.status !== 'active' && ['Restore to class', () => setStatus(s, 'active', 'Restored')],
+                !closed && s.status !== 'removed' && ['Remove from class', () => remove(s)],
               ]} /></span>,
             ],
           }
         })}
       />
     </>
+  )
+}
+
+/* self-enrolment by class code, and what students confirm when they use it */
+function Joining({ cls }) {
+  const [editing, setEditing] = useState(false)
+  return (
+    <Card className="mb-3">
+      <Heading>How students join</Heading>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <label className="flex items-center gap-3"><input type="checkbox" className="size-4 accent-night" checked={cls.selfEnrol} onChange={() => updateClass(cls.id, (c) => { c.selfEnrol = !c.selfEnrol }, `Self-enrolment ${cls.selfEnrol ? 'off' : 'on'}`)} />Students can join with a class code</label>
+        {cls.selfEnrol && <label className="flex items-center gap-3"><input type="checkbox" className="size-4 accent-night" checked={Boolean(cls.approval)} onChange={() => updateClass(cls.id, (c) => { c.approval = !c.approval }, `Approval ${cls.approval ? 'off' : 'on'}`)} />I approve each request</label>}
+        {cls.selfEnrol && <span>Code <strong className="font-mono text-base">{cls.joinCode}</strong> <button type="button" className={`ml-2 ${link}`} onClick={() => updateClass(cls.id, (c) => { c.joinCode = joinCode() }, 'Class code changed')}>New code</button></span>}
+      </div>
+      <p className={`mt-2 ${note}`}>Prerequisites: {cls.prerequisites?.join('; ') || 'none'} <button type="button" className={`ml-2 ${link}`} onClick={() => setEditing(true)}>Edit</button></p>
+      {editing && <FormDrawer title="Prerequisites" initial={{ text: (cls.prerequisites ?? []).join('\n') }} fields={[{ name: 'text', label: 'One per line', type: 'textarea' }]} onClose={() => setEditing(false)} onSubmit={({ text }) => updateClass(cls.id, (c) => { c.prerequisites = text.split('\n').map((x) => x.trim()).filter(Boolean) }, 'Prerequisites saved')} />}
+    </Card>
   )
 }
 
@@ -216,10 +204,11 @@ const columns = [['name', 'Name'], ['register', 'Roll number'], ['email', 'Email
 
 /* students who already have an account, from any of your classes */
 export function Existing({ cls, accounts, onAdd, onClose }) {
+  const data = useData()
   const [search, setSearch] = useState('')
   const [chosen, setChosen] = useState([])
   const here = new Set(active(cls).map(key))
-  const list = [...accounts.values()].filter((a) => !here.has(accountKey(a)) && `${a.name} ${a.register}`.toLowerCase().includes(search.toLowerCase()))
+  const list = [...accounts.values()].filter((a) => !here.has(accountKey(a)) && !heldStatus(data, a) && `${a.name} ${a.register}`.toLowerCase().includes(search.toLowerCase()))
   const toggle = (k) => setChosen((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]))
   return (
     <Panel title="Choose existing students" onClose={onClose}>
@@ -229,7 +218,7 @@ export function Existing({ cls, accounts, onAdd, onClose }) {
         {list.map((a) => (
           <li key={a.register}><label className="flex cursor-pointer gap-3 py-2.5 text-sm">
             <input type="checkbox" className="mt-1 size-4 shrink-0 accent-night" checked={chosen.includes(accountKey(a))} onChange={() => toggle(accountKey(a))} />
-            <span>{a.name}<span className={`block ${note}`}>{a.register}, {a.classes.map((x) => x.cls.code).join(', ')}</span></span>
+            <span>{a.name}<span className={`block ${note}`}>{a.register}, {a.classes.map((x) => x.cls.code).join(', ') || 'not in a class yet'}</span></span>
           </label></li>
         ))}
       </ul>
@@ -239,7 +228,9 @@ export function Existing({ cls, accounts, onAdd, onClose }) {
   )
 }
 
-function Import({ cls, accounts, onAdd, onDone }) {
+export function Import({ cls, accounts, onAdd, onDone }) {
+  const data = useData()
+  const file = cls?.code ?? 'Students'
   const [rows, setRows] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -263,24 +254,38 @@ function Import({ cls, accounts, onAdd, onDone }) {
   }
 
   /* re-checked on every keystroke, so fixing a cell clears its error */
-  const taken = new Set(active(cls).map(key))
-  let room = cls.capacity - taken.size
+  const taken = new Set(cls ? active(cls).map(key) : accounts.keys())
+  let room = cls ? cls.capacity - taken.size : Infinity
   const emails = new Set()
   const checked = (rows ?? []).map((r) => {
-    let why = problem(r, taken) || accountClash(r, accounts)
+    const held = heldStatus(data, r)
+    let why = problem(r, taken) || accountClash(r, accounts) || (held ? `Account is ${held}` : '')
     const email = r.email.trim().toLowerCase()
     if (!why && emails.has(email)) why = 'Duplicate email'
     if (email) emails.add(email)
     if (r.register.trim()) taken.add(key(r))
     if (!why && room-- <= 0) why = 'Class is full'
-    return { ...r, why, existing: !why && accounts.has(accountKey(r)) }
+    return { ...r, why, existing: Boolean(cls) && !why && accounts.has(accountKey(r)) }
   })
   const good = checked.filter((r) => !r.why)
   const report = () => csv([['Row', ...columns.map(([, t]) => t), 'Result'], ...(added?.all ?? checked).map((r) => [String(r.row), r.name, r.register, r.email, r.regId ?? '', r.why || (added ? 'Imported' : 'Ready')])])
   const commit = () => {
     const ids = onAdd(good.map(({ why, row, existing, ...r }) => ({ ...r, name: r.name.trim(), register: r.register.trim(), email: r.email.trim() })), `Imported ${good.length} students`)
-    setAdded({ ids, all: checked })
-    setPreviewing(true)
+    setAdded({ ids, count: good.length, all: checked })
+    setPreviewing(Boolean(cls))
+  }
+
+  if (added && !cls) {
+    return (
+      <Card>
+        <Heading>{added.count} students added to the directory</Heading>
+        <p className={note}>They are not in a class yet. Use Add to class in the directory to enrol them and send invitations.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button onClick={onDone}>View directory</Button>
+          <Button variant="light" onClick={() => download(`${file} import report.csv`, report())}>Download import report</Button>
+        </div>
+      </Card>
+    )
   }
 
   if (added) {
@@ -294,7 +299,7 @@ function Import({ cls, accounts, onAdd, onDone }) {
         <div className="mt-4 flex flex-wrap gap-2">
           {sent.some((s) => s.invite.status === 'Not sent') && <Button onClick={() => setPreviewing(true)}>Preview invitations</Button>}
           {sent.some((s) => s.invite.status === 'Failed') && <Button onClick={() => sendInvites(cls.id, sent.filter((s) => s.invite.status === 'Failed').map((s) => s.id))}>Resend failed</Button>}
-          <Button variant="light" onClick={() => download(`${cls.code} import report.csv`, report())}>Download import report</Button>
+          <Button variant="light" onClick={() => download(`${file} import report.csv`, report())}>Download import report</Button>
           <Button variant="light" onClick={onDone}>View class list</Button>
         </div>
         {previewing && <Invite cls={cls} ids={added.ids} onClose={() => setPreviewing(false)} />}
@@ -335,7 +340,7 @@ function Import({ cls, accounts, onAdd, onDone }) {
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button disabled={!good.length} onClick={commit}>Confirm import of {good.length}</Button>
-            <Button variant="light" onClick={() => { download(`${cls.code} import report.csv`, report()); toast('Report downloaded') }}>Download import report</Button>
+            <Button variant="light" onClick={() => { download(`${file} import report.csv`, report()); toast('Report downloaded') }}>Download import report</Button>
           </div>
           {checked.length > good.length && <p className={`mt-2 ${note}`}>Fix the highlighted rows to include them. Invalid rows are left out.</p>}
         </>
@@ -356,7 +361,7 @@ function Transfer({ cls, student, classes, onClose }) {
         const person = from.students.find((x) => x.id === student.id)
         person.status = 'withdrawn'
         const old = target.students.find((x) => key(x) === key(person))
-        if (old) old.status = 'active'
+        if (old) { old.status = 'active'; delete old.held }
         else target.students.push({ ...person, status: 'active' })
         const at = new Date().toISOString()
         from.log.unshift({ at, text: `Transferred ${person.name} to ${classTitle(target)}` })

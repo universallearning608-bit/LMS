@@ -1,36 +1,46 @@
-/* Create, configure, archive and carry classes forward. Forms open in the page. */
+/* Classes as academic entities: create, configure, publish, archive and carry forward. Who is in them
+   is handled in Student management; only counts are shown here. */
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Tabs } from '../../../components/portal/ui'
+import { Button, Card, Tabs } from '../../../components/portal/ui'
 import Panel from '../components/content/Panel'
 import { Bar, Chip, FormDrawer, Pick, Search, Stats, Table, link, note } from '../components/kit'
 import ActionMenu from '../components/management/ActionMenu'
-import ClassRecords from '../components/management/ClassRecords'
-import { classTitle } from '../lib/classes'
-import { archive, askArchive, hasRecords, nextYear, restore, seatsLeft, summary } from '../lib/enrolment'
+import ClassOverview from '../components/management/ClassOverview'
+import WeeklyTimetable from '../components/weeklyTimetable'
+import { classTitle, roomOf, scheduleText } from '../lib/classes'
+import { archive, askArchive, hasRecords, nextYear, restore, seatsLeft } from '../lib/enrolment'
 import { active } from '../lib/grades'
 import { csv, download, xlsx } from '../lib/office'
 import { confirm, toast } from '../services/notify'
+import { holdSuspended } from '../services/students'
 import { blankClass, fromTemplate, update, updateClass, useData } from '../services/teacherApi'
-import { classFields } from './Classes'
+import { tenant } from '../services/tenant'
+import { classFields, educatorName, saveDetails } from './Classes'
 
-const state = { draft: ['Draft', 'warn'], published: ['Published', 'good'], archived: ['Archived', 'plain'] }
+/* upcoming: not yet open to students, or set for a later academic year */
+const phase = (c) => (c.status === 'archived' ? 'archived' : c.status === 'draft' || c.academicYear > tenant.academicYear ? 'upcoming' : 'active')
+const chip = (c) => (c.status === 'archived' ? ['Archived', 'plain'] : c.status === 'draft' ? ['Draft', 'warn'] : phase(c) === 'upcoming' ? ['Upcoming', 'warn'] : ['Active', 'good'])
 const unique = (list) => [...new Set(list.filter(Boolean).map(String))].sort()
 const detailsOf = (classes, cls) => Object.fromEntries(classFields(classes, cls.id).filter((f) => f.type !== 'heading').map((f) => [f.name, cls[f.name]]))
 
 export default function ClassManagement() {
-  const { classes } = useData()
-  const [tab, setTab] = useState('open')
+  const { classes, holidays } = useData()
+  const [created] = useState(() => new URLSearchParams(window.location.search).get('created'))
+  const fresh = classes.find((c) => c.id === created)
+  const [tab, setTab] = useState(() => (fresh ? phase(fresh) : 'active'))
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
   const [dept, setDept] = useState('')
   const [semester, setSemester] = useState('')
-  const [panel, setPanel] = useState(null) // {type: 'edit'|'copy'|'records', cls}
+  const [panel, setPanel] = useState(null) // {type: 'edit'|'copy'|'schedule'|'overview', id}
+  const picked = classes.find((c) => c.id === panel?.id)
+  const open = classes.filter((c) => c.status !== 'archived')
 
-  const shown = classes.filter((c) => (tab === 'archived') === (c.status === 'archived') && (!term || c.academicYear === term) && (!dept || c.department === dept) && (!semester || String(c.semester) === semester)
-    && `${classTitle(c)} ${c.code} ${c.programme} ${c.section}`.toLowerCase().includes(search.toLowerCase()))
-  const rows = () => [['Class', 'Subject', 'Course code', 'Department', 'Programme', 'Academic year', 'Semester', 'Section', 'Enrolled', 'Capacity', 'Status'],
-    ...shown.map((c) => [c.name, c.subject, c.code, c.department, c.programme, c.academicYear, String(c.semester), c.section, active(c).length, c.capacity, state[c.status][0]])]
+  const shown = classes.filter((c) => phase(c) === tab && (!term || c.academicYear === term) && (!dept || c.department === dept) && (!semester || String(c.semester) === semester)
+    && `${classTitle(c)} ${c.code} ${c.programme} ${c.section} ${educatorName(c)} ${roomOf(c)}`.toLowerCase().includes(search.toLowerCase()))
+  const rows = () => [['Class', 'Subject', 'Course code', 'Department', 'Programme', 'Academic year', 'Semester', 'Section', 'Educator', 'Schedule', 'Classroom', 'Enrolled', 'Capacity', 'Seats available', 'Status'],
+    ...shown.map((c) => [c.name, c.subject, c.code, c.department, c.programme, c.academicYear, String(c.semester), c.section, educatorName(c), scheduleText(c), roomOf(c), active(c).length, c.capacity, Math.max(0, seatsLeft(c)), chip(c)[0]])]
 
   /* only a class with nothing on record can go for good; the others are archived */
   const remove = async (c) => {
@@ -43,30 +53,42 @@ export default function ClassManagement() {
     update((s) => { s.classes = s.classes.filter((x) => x.id !== c.id) })
     toast(`${classTitle(c)} deleted`)
   }
+  const bringBack = (c) => update((d) => {
+    const x = d.classes.find((y) => y.id === c.id)
+    restore(x)
+    holdSuspended(d, x)
+    x.log.unshift({ at: new Date().toISOString(), text: 'Class restored' })
+    toast(`${classTitle(c)} restored`)
+  })
 
-  const add = (cls, text) => { update((s) => { s.classes.push(cls) }); toast(text) }
-  const copy = ({ content, students, ...details }) => {
-    const source = panel.cls
-    const cls = blankClass(details, classes.length)
-    if (content) fromTemplate(cls, source)
-    cls.rules = { ...structuredClone(source.rules), released: false }
+  /* a new class record: never students, marks or attendance */
+  const copy = ({ curriculum, materials, assignments, assessments, ...details }) => {
+    const source = picked
+    const cls = fromTemplate(blankClass(details, classes.length), source, { curriculum, materials, assignments, assessments })
     cls.maxFileMB = source.maxFileMB
     cls.storageMB = source.storageMB
-    if (students) cls.students = active(source).map((s) => ({ ...s, status: 'active' }))
-    add(cls, `${classTitle(cls)} created for ${cls.academicYear}, semester ${cls.semester}`)
-    setTab('open')
+    update((s) => { s.classes.push(cls) })
+    toast(`${classTitle(cls)} created for ${cls.academicYear}, semester ${cls.semester}`)
+    setTab(phase(cls))
   }
-
   /* what the duplicate form starts with: the same class, one semester on */
   const later = (c) => {
     const newYear = Number(c.semester) % 2 === 0
-    return { ...detailsOf(classes, c), semester: Math.min(12, Number(c.semester) + 1), academicYear: newYear ? nextYear(c.academicYear) : c.academicYear, content: true }
+    return { ...detailsOf(classes, c), semester: Math.min(12, Number(c.semester) + 1), academicYear: newYear ? nextYear(c.academicYear) : c.academicYear, curriculum: true, materials: true, assignments: true, assessments: true }
   }
+
+  const go = (to) => { window.location.href = to }
+  const show = (type, c) => { setPanel({ type, id: c.id }); window.scrollTo(0, 0) }
 
   return (
     <>
-      <Stats items={summary(classes)} />
-      <div className="my-4"><Tabs label="Which classes" value={tab} onChange={(t) => { setTab(t); setPanel(null) }} options={[['open', 'Active classes'], ['archived', 'Archived and past']]} /></div>
+      <Stats items={[['Active classes', classes.filter((c) => phase(c) === 'active').length], ['Upcoming classes', classes.filter((c) => phase(c) === 'upcoming').length], ['Archived classes', classes.length - open.length], ['Enrolled students', open.reduce((n, c) => n + active(c).length, 0)], ['Seats available', open.reduce((n, c) => n + Math.max(0, seatsLeft(c)), 0)]]} />
+      {fresh && (
+        <Card className="mt-3">
+          <p role="status" className="text-sm"><strong>{classTitle(fresh)}</strong> is created. <a className={link} href={`/teacher/students?class=${fresh.id}`}>Add its students in Student management</a></p>
+        </Card>
+      )}
+      <div className="my-4"><Tabs label="Which classes" value={tab} onChange={(t) => { setTab(t); setPanel(null) }} options={[['active', 'Active'], ['upcoming', 'Upcoming'], ['archived', 'Archived']]} /></div>
       <Bar>
         <div className="mr-auto flex flex-wrap gap-2">
           <Search value={search} onChange={setSearch} label="Search classes" />
@@ -76,46 +98,57 @@ export default function ClassManagement() {
         </div>
         <Button variant="light" disabled={!shown.length} onClick={() => download('Classes.xlsx', xlsx(rows()))}>Excel</Button>
         <Button variant="light" disabled={!shown.length} onClick={() => download('Classes.csv', csv(rows()))}>CSV</Button>
-        <Button onClick={() => { window.location.href = '/teacher/create-class' }}><Plus size={16} aria-hidden /> Create class</Button>
+        <Button onClick={() => go('/teacher/create-class')}><Plus size={16} aria-hidden /> Create class</Button>
       </Bar>
 
-      {panel?.type === 'edit' && <FormDrawer wrap={Panel} key={panel.cls.id} title={`Edit ${classTitle(panel.cls)}`} submit="Save" initial={panel.cls} fields={classFields(classes, panel.cls.id)} onClose={() => setPanel(null)} onSubmit={(v) => updateClass(panel.cls.id, (c) => Object.assign(c, v), 'Class details saved')} />}
-      {panel?.type === 'copy' && (
-        <FormDrawer wrap={Panel} key={`copy-${panel.cls.id}`} title={`Duplicate ${classTitle(panel.cls)}`} submit="Create the copy" initial={later(panel.cls)} onClose={() => setPanel(null)} onSubmit={copy}
+      {panel?.type === 'edit' && picked && <FormDrawer wrap={Panel} key={picked.id} title={`Edit ${classTitle(picked)}`} submit="Save" initial={{ ...picked, classroom: picked.classroom ?? roomOf(picked), educatorId: picked.educatorId ?? picked.facultyId }} fields={classFields(classes, picked.id)} onClose={() => setPanel(null)} onSubmit={(v) => updateClass(picked.id, (c) => saveDetails(c, v, holidays), 'Class details saved')} />}
+      {panel?.type === 'copy' && picked && (
+        <FormDrawer wrap={Panel} key={`copy-${picked.id}`} title={`Duplicate ${classTitle(picked)}`} submit="Create the copy" initial={later(picked)} onClose={() => setPanel(null)} onSubmit={copy}
           fields={[...classFields(classes),
-            { type: 'heading', name: 'h-copy', label: 'What to carry over' },
-            { name: 'content', label: 'Curriculum, course materials, assignments and quizzes (as unpublished drafts)', type: 'checkbox' },
-            { name: 'students', label: `The ${active(panel.cls).length} active students (no marks or attendance)`, type: 'checkbox' }]} />
+            { type: 'heading', name: 'h-copy', label: 'What to carry forward' },
+            { name: 'curriculum', label: 'Curriculum', type: 'checkbox' },
+            { name: 'materials', label: 'Course materials', type: 'checkbox' },
+            { name: 'assignments', label: 'Assignments', type: 'checkbox' },
+            { name: 'assessments', label: 'Assessment templates (quizzes and exams)', type: 'checkbox' }]}>
+          <p className={note}>Copied work starts unpublished. Students, marks, attendance and the schedule are never copied.</p>
+        </FormDrawer>
+      )}
+      {panel?.type === 'schedule' && picked && (
+        <div className="mb-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Teaching schedule, {classTitle(picked)}</p><button type="button" className={link} onClick={() => setPanel(null)}>Close</button></div>
+          <WeeklyTimetable key={picked.id} cls={picked} />
+        </div>
       )}
 
       <Table
-        head={['Class', 'Course code', 'Term', 'Students', 'Status', '']}
-        empty={tab === 'archived' ? 'No archived classes match.' : 'No classes match.'}
+        head={['Class', 'Term', 'Schedule and room', 'Enrolled', 'Status', '']}
+        empty={`No ${tab} classes match.`}
         rows={shown.map((c) => {
-          const [label, tone] = state[c.status]
+          const [label, tone] = chip(c)
           const n = active(c).length
-          const roster = (extra = '') => { window.location.href = `/teacher/class?id=${c.id}&tab=students${extra}` }
+          const copyIt = ['Duplicate for new semester', () => show('copy', c)]
           return {
             key: c.id,
-            sort: [classTitle(c), c.code, `${c.academicYear} ${c.semester}`, n, label],
+            sort: [classTitle(c), `${c.academicYear} ${c.semester}`, scheduleText(c), n, label],
             cells: [
-              <button type="button" className={`${link} !no-underline text-left`} onClick={() => setPanel({ type: 'records', cls: c })}><span className="block font-semibold text-night">{classTitle(c)}</span><span className="text-xs font-normal text-night/50">{c.department}, {c.programme}, section {c.section}</span></button>,
-              c.code,
+              <button type="button" className={`${link} !no-underline text-left`} onClick={() => setPanel({ type: 'overview', id: c.id })}><span className="block font-semibold text-night">{classTitle(c)}</span><span className="text-xs font-normal text-night/50">{c.code}, section {c.section}, {educatorName(c)}</span></button>,
               <><span className="block">{c.academicYear}</span><span className="text-xs text-night/50">Semester {c.semester}</span></>,
-              <><span className="block tabular-nums">{n} of {c.capacity}</span>{c.status !== 'archived' && <span className="text-xs text-night/50">{Math.max(0, seatsLeft(c))} seats free</span>}</>,
+              <><span className="block">{scheduleText(c) || 'Not set'}</span><span className="text-xs text-night/50">{roomOf(c)}</span></>,
+              <><span className="block whitespace-nowrap tabular-nums">{n} of {c.capacity}</span>{c.status !== 'archived' && <span className="text-xs whitespace-nowrap text-night/50">{Math.max(0, seatsLeft(c))} seats free</span>}</>,
               <Chip tone={tone}>{label}</Chip>,
               <span className="flex justify-end"><ActionMenu label={`Actions for ${classTitle(c)}`} items={c.status === 'archived' ? [
-                ['View records and roster', () => setPanel({ type: 'records', cls: c })],
-                ['Restore class', () => updateClass(c.id, restore, 'Class restored')],
-                ['Duplicate for next term', () => setPanel({ type: 'copy', cls: c })],
+                ['Class overview', () => setPanel({ type: 'overview', id: c.id })],
+                ['Restore class', () => bringBack(c)],
+                copyIt,
                 ['Delete class', () => remove(c)],
               ] : [
-                ['View roster and records', () => setPanel({ type: 'records', cls: c })],
-                ['Manage enrolments', () => roster()],
-                ['Add students', () => roster(seatsLeft(c) > 0 ? '&add=existing' : '')],
-                ['Edit class', () => setPanel({ type: 'edit', cls: c })],
+                ['Class overview', () => setPanel({ type: 'overview', id: c.id })],
+                ['Edit class', () => show('edit', c)],
+                ['Teaching schedule', () => show('schedule', c)],
+                ['Curriculum', () => go(`/teacher/class?id=${c.id}&tab=curriculum`)],
                 c.status === 'draft' && ['Publish to students', () => updateClass(c.id, (x) => { x.status = 'published' }, 'Class published')],
-                ['Duplicate for next term', () => setPanel({ type: 'copy', cls: c })],
+                c.status === 'published' && ['Unpublish', () => updateClass(c.id, (x) => { x.status = 'draft' }, 'Class unpublished')],
+                copyIt,
                 ['Archive class', async () => await askArchive(c) && updateClass(c.id, archive, 'Class archived')],
                 ['Delete class', () => remove(c)],
               ]} /></span>,
@@ -123,8 +156,8 @@ export default function ClassManagement() {
           }
         })}
       />
-      <p className={`mt-3 ${note}`}>Draft classes appear in your own selectors at once; students see a class after you publish it.</p>
-      {panel?.type === 'records' && <ClassRecords cls={panel.cls} onClose={() => setPanel(null)} />}
+      <p className={`mt-3 ${note}`}>Upcoming means a draft students cannot see yet, or a later academic year. To add or move students, use <a className={link} href="/teacher/students">Student management</a>.</p>
+      {panel?.type === 'overview' && picked && <ClassOverview cls={picked} status={chip(picked)[0]} onClose={() => setPanel(null)} />}
     </>
   )
 }

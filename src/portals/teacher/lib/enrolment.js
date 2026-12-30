@@ -1,5 +1,4 @@
 /* Enrolment states. Only 'active' students are on the roster; every other state keeps their records. */
-import { directory } from '../services/directory'
 import { confirm } from '../services/notify'
 import { classTitle } from './classes'
 import { active } from './grades'
@@ -8,17 +7,6 @@ export const ENROLMENT = { active: ['Active', 'good'], inactive: ['Inactive', 'w
 export const pendingInvite = (s) => s.status === 'active' && s.invite?.status !== 'Sent'
 /* anything that would be lost if the class were deleted */
 export const hasRecords = (c) => c.students.length > 0 || c.assignments.length > 0 || c.exams.length > 0 || c.sessions.some((s) => Object.keys(s.marks).length)
-
-export function summary(classes) {
-  const open = classes.filter((c) => c.status !== 'archived')
-  return [
-    ['Total students', [...directory(classes).values()].filter((a) => a.classes.some((x) => x.record.status !== 'removed')).length],
-    ['Active enrolments', open.reduce((n, c) => n + active(c).length, 0)],
-    ['Pending invitations', open.reduce((n, c) => n + c.students.filter(pendingInvite).length, 0)],
-    ['Active classes', open.length],
-    ['Archived classes', classes.length - open.length],
-  ]
-}
 
 /* Archiving only changes the status, so every record stays. The earlier status comes back on restore. */
 export const archive = (c) => { c.statusBefore = c.status; c.status = 'archived'; c.archivedAt = new Date().toISOString() }

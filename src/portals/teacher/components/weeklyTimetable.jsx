@@ -43,7 +43,7 @@ export default function WeeklyTimetable({ cls }) {
   const data = useData()
   const [slots, setSlots] = useState(() => cls.weekly ?? [])
   const [off, setOff] = useState(() => cls.noClass ?? [])
-  const [brush, setBrush] = useState(() => ({ type: 'Lecture', delivery: 'In-person', room: cls.weekly?.[0]?.room ?? '', link: '' }))
+  const [brush, setBrush] = useState(() => ({ type: 'Lecture', delivery: 'In-person', room: cls.weekly?.[0]?.room ?? cls.classroom ?? '', link: '' }))
   const set = (name) => (e) => setBrush({ ...brush, [name]: e.target.value })
   const needsRoom = brush.delivery !== 'Online'
   const needsLink = brush.delivery !== 'In-person'

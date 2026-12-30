@@ -116,15 +116,15 @@ export function blankClass(details, count) {
 }
 
 /* copy the teaching plan of another class, without its people or marks */
-export function fromTemplate(cls, source) {
-  const modules = structuredClone(source.modules)
+export function fromTemplate(cls, source, parts = { materials: true, assignments: true, assessments: true, curriculum: true }) {
+  const modules = parts.materials ? structuredClone(source.modules) : []
   const ids = Object.fromEntries(modules.map((m) => [m.id, uid()]))
   cls.modules = modules.map((m) => ({ ...m, id: ids[m.id], requires: ids[m.requires] ?? '', published: false, taught: false, items: m.items.map((i) => ({ ...i, status: 'draft', publishAt: '' })) }))
-  cls.assignments = source.assignments.map((a) => ({ ...structuredClone(a), id: uid(), published: false, work: {}, drafts: {}, reminders: {}, ext: {} }))
-  cls.exams = source.exams.map((e) => ({ ...structuredClone(e), id: uid(), published: false, results: false, publishAt: '', work: {}, events: {}, extra: {}, until: {} }))
+  cls.assignments = (parts.assignments ? source.assignments : []).map((a) => ({ ...structuredClone(a), id: uid(), published: false, work: {}, drafts: {}, reminders: {}, ext: {} }))
+  cls.exams = (parts.assessments ? source.exams : []).map((e) => ({ ...structuredClone(e), id: uid(), published: false, results: false, publishAt: '', work: {}, events: {}, extra: {}, until: {} }))
   cls.rules = { ...structuredClone(source.rules), released: false }
   cls.prerequisites = [...(source.prerequisites ?? [])]
-  const doc = reusable(source)
+  const doc = parts.curriculum && reusable(source)
   if (doc) cls.curriculum = { draft: copyDoc(doc, `${source.subject}, ${source.academicYear}`), versions: [] }
   return cls
 }

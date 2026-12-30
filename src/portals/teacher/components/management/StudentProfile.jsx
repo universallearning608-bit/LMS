@@ -5,7 +5,8 @@ import { classTitle } from '../../lib/classes'
 import { ENROLMENT } from '../../lib/enrolment'
 import { attendance, finalMark, gradeItems, gradeLetter, niceWhen, progress, riskReasons, total } from '../../lib/grades'
 import { docx, download } from '../../lib/office'
-import { accountKey, directory } from '../../services/directory'
+import { accountKey } from '../../services/directory'
+import { ACCOUNT, accountStatus, accountsOf } from '../../services/students'
 import { useData } from '../../services/teacherApi'
 import { Chip, link, note } from '../kit'
 
@@ -23,15 +24,23 @@ function downloads(cls, s) {
   }
 }
 
-export default function StudentProfile({ register, first, onClose }) {
-  const account = directory(useData().classes).get(accountKey({ register }))
+export default function StudentProfile({ register, first, onClose, onEdit }) {
+  const data = useData()
+  const account = accountsOf(data).get(accountKey({ register }))
   if (!account) return null
   const entries = [...account.classes].sort((a, b) => (b.cls.id === first) - (a.cls.id === first))
   const join = (f) => [...new Set(entries.map(f).filter(Boolean))].join(', ')
 
+  const [status, statusTone] = ACCOUNT[accountStatus(data, account)]
+
   return (
     <Modal title={account.name} onClose={onClose} wide>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm text-night/55">Account: <Chip tone={statusTone}>{status}</Chip></span>
+        {onEdit ? <Button variant="light" onClick={() => onEdit(account)}>Edit details</Button> : <a href="/teacher/students" className={`${link} ${ring}`}>Edit in Student management</a>}
+      </div>
       <Facts rows={[['Roll number', account.register], ['Registration ID', account.regId], ['Email', account.email], ['Phone', account.phone], ['Department', account.department], ['Programme', account.programme], ['Semester', account.semester], ['Enrolled subjects', join(({ cls, record }) => record.status === 'active' && cls.subject)]]} />
+      {!entries.length && <p className={`mt-4 ${note}`}>Not enrolled in any class yet.</p>}
       {entries.map(({ cls, record }) => {
         const a = attendance(cls, record.id)
         const t = total(cls, record.id)
@@ -60,13 +69,13 @@ export default function StudentProfile({ register, first, onClose }) {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button variant="light" onClick={files.report}>Progress report</Button>
               <Button variant="light" disabled={!files.eligible} onClick={files.certificate}>Certificate</Button>
-              <a href={`/teacher/class?id=${cls.id}&tab=students`} className={`${link} ${ring}`}>Open class roster</a>
+              <a href={`/teacher/students?class=${cls.id}`} className={`${link} ${ring}`}>Open enrolments</a>
             </div>
             {!files.eligible && <p className="mt-1 text-xs text-night/45">A certificate needs {cls.rules.shortage}% attendance and a {cls.rules.pass}% overall mark.</p>}
           </section>
         )
       })}
-      <a href={`/teacher/messages?to=${account.id}`} className={`mt-4 inline-block ${link}`}>Message {account.name}</a>
+      {entries.length > 0 && <a href={`/teacher/messages?to=${account.id}`} className={`mt-4 inline-block ${link}`}>Message {account.name}</a>}
     </Modal>
   )
 }

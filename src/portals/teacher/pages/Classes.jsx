@@ -2,16 +2,28 @@ import { published } from '../../../announcements/model'
 import { Plus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Tabs, ring, tones } from '../../../components/portal/ui'
-import { Bar, Chip, Empty, FormDrawer, Pick, Search, note } from '../components/kit'
+import { syncWeekly } from '../components/weeklyTimetable'
+import { Bar, Chip, Empty, Pick, Search, note } from '../components/kit'
 import { classTitle, years } from '../lib/classes'
 import { active, assignmentStatus, examStatus, toMark } from '../lib/grades'
-import { updateClass, useData } from '../services/teacherApi'
-import { tenant } from '../services/tenant'
-import { archive, askArchive, restore } from '../lib/enrolment'
+import { useData } from '../services/teacherApi'
+import { educators, faculty, tenant } from '../services/tenant'
 
 const list = (items) => items.map((v) => [v, v])
 
-/* What an academic class is. Days, times, rooms and links belong to the timetable, not here. */
+export const educatorOptions = [faculty, ...educators].map((e) => [e.id, e.name])
+export const educatorName = (c) => educatorOptions.find(([id]) => id === (c.educatorId || c.facultyId))?.[1] ?? faculty.name
+
+/* a new classroom moves the in-person periods that used the old one, and their future sessions */
+export function saveDetails(c, details, holidays) {
+  const from = c.classroom ?? ''
+  Object.assign(c, details)
+  if (!c.weekly || !details.classroom || details.classroom === from) return
+  for (const slot of c.weekly) if (slot.delivery !== 'Online' && (!from || slot.room === from)) slot.room = details.classroom
+  syncWeekly(c, holidays)
+}
+
+/* What an academic class is. Days and times are set in the teaching schedule, not here. */
 export function classFields(classes, editingId) {
   const same = (a) => classes.find((c) => c.id !== editingId && c.code.toLowerCase() === a.code.trim().toLowerCase() && c.section.toLowerCase() === a.section.trim().toLowerCase() && c.year === a.year && String(c.semester) === String(a.semester) && c.programme === a.programme && c.academicYear === a.academicYear.trim())
   const enrolled = active(classes.find((c) => c.id === editingId) ?? { students: [] }).length
@@ -28,7 +40,10 @@ export function classFields(classes, editingId) {
     { name: 'subject', label: 'Subject name', required: true },
     { name: 'code', label: 'Subject code', required: true, check: (v, all) => same(all) && 'You already have this subject for this section.' },
     { name: 'description', label: 'Class description', type: 'textarea' },
-    { type: 'heading', name: 'h-students', label: 'Students' },
+    { type: 'heading', name: 'h-teaching', label: 'Teaching' },
+    { name: 'classroom', label: 'Classroom', hint: 'For example: LH-204' },
+    { name: 'educatorId', label: 'Assigned educator', type: 'select', options: educatorOptions },
+    { type: 'heading', name: 'h-students', label: 'Seats' },
     { name: 'capacity', label: 'Maximum capacity', type: 'number', min: 1, max: 500, required: true, check: (v) => Number(v) < enrolled && `${enrolled} students are already enrolled.` },
     { name: 'expected', label: 'Expected strength', type: 'number', min: 1, max: 500, required: true, check: (v, all) => Number(v) > Number(all.capacity) && 'This is more than the maximum capacity.' },
   ]
@@ -42,7 +57,6 @@ export default function Classes() {
   const [status, setStatus] = useState('')
   const [term, setTerm] = useState(tenant.academicYear)
   const [sort, setSort] = useState('name')
-  const [editing, setEditing] = useState(null)
   if (query.has('new')) window.location.replace('/teacher/create-class')
 
   const students = (c) => active(c).length
@@ -52,7 +66,6 @@ export default function Classes() {
     .filter((c) => (tab === 'archived') === (c.status === 'archived') && (!term || c.academicYear === term) && (!status || c.status === status) && `${classTitle(c)} ${c.code} ${c.programme}`.toLowerCase().includes(search.toLowerCase()))
     .sort(sorters[sort])
 
-  const save = (details) => updateClass(editing.id, (c) => Object.assign(c, details), 'Class details saved')
   const create = () => { window.location.href = '/teacher/create-class' }
 
   return (
@@ -87,17 +100,15 @@ export default function Classes() {
                 <div className="truncate"><dt className="inline text-night/55">Latest announcement: </dt><dd className="inline">{post?.title ?? 'none'}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
-                <a href={`/teacher/class?id=${c.id}`} className={`rounded-full bg-night px-4 py-2 text-sm font-medium text-ink ${ring}`}>Manage class</a>
-                <button type="button" onClick={() => setEditing(c)} className={`rounded-full bg-white px-4 py-2 text-sm font-medium ${ring}`}>Edit</button>
-                <button type="button" onClick={async () => c.status === 'archived' ? updateClass(c.id, restore, 'Class restored') : await askArchive(c) && updateClass(c.id, archive, 'Class archived')} className={`rounded-full bg-white px-4 py-2 text-sm font-medium ${ring}`}>{c.status === 'archived' ? 'Restore' : 'Archive'}</button>
+                <a href={`/teacher/class?id=${c.id}`} className={`rounded-full bg-night px-4 py-2 text-sm font-medium text-ink ${ring}`}>Open class</a>
+                <a href={`/teacher/students?class=${c.id}`} className={`rounded-full bg-white px-4 py-2 text-sm font-medium ${ring}`}>Students</a>
               </div>
             </li>
           )
         })}
       </ul>
       {!shown.length && <Empty>{classes.length ? 'No classes match.' : 'You have no classes yet. Create one to begin.'}</Empty>}
-      <p className={`mt-4 ${note}`}>These are the classes you created at {tenant.name}. Your account is added by the college admin.</p>
-      {editing && <FormDrawer title="Edit class" submit="Save" onClose={() => setEditing(null)} onSubmit={save} initial={editing} fields={classFields(classes, editing.id)} />}
+      <p className={`mt-4 ${note}`}>These are the classes you created at {tenant.name}. Edit, archive or duplicate them in <a className="underline" href="/teacher/class-management">Class management</a>.</p>
     </>
   )
 }
