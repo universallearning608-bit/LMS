@@ -1,4 +1,4 @@
-import { BookOpen, CalendarCheck, CalendarDays, ChartColumn, ClipboardPen, FileText, House, Megaphone, MessageCircle, MessagesSquare, NotebookPen, Store, Video, Wallet } from 'lucide-react'
+import { BookOpen, CalendarCheck, CalendarDays, ChartColumn, ClipboardPen, FileText, House, Megaphone, MessageCircle, MessagesSquare, NotebookPen, MonitorPlay, Video, Wallet } from 'lucide-react'
 import StudentShell from './components/StudentShell'
 import Announcements from './pages/Announcements'
 import Assignments from './pages/Assignments'
@@ -23,19 +23,19 @@ export default {
   layout: StudentShell,
   nav: [
     { path: '', label: 'Home', icon: House },
-    { path: '/courses', label: 'Classes', icon: BookOpen },
-    { path: '/assignments', label: 'Assignments', icon: FileText },
-    { path: '/course-gallery', label: 'Gallery', icon: Store },
-    { path: '/diary', label: 'Class diary', icon: NotebookPen },
-    { path: '/discussions', label: 'Discussions', icon: MessagesSquare },
-    { path: '/live-classes', label: 'Live classes', icon: Video },
     { path: '/timetable', label: 'Timetable', icon: CalendarDays },
-    { path: '/exams', label: 'Exams', icon: ClipboardPen },
-    { path: '/attendance', label: 'Attendance', icon: CalendarCheck },
-    { path: '/results', label: 'Results', icon: ChartColumn },
+    { path: '/courses', label: 'Classes', icon: BookOpen },
+    { path: '/live-classes', label: 'Live classes', icon: Video },
     { path: '/announcements', label: 'Notices', icon: Megaphone },
-    { path: '/messages', label: 'Messages', icon: MessageCircle },
+    { path: '/assignments', label: 'Assignments', icon: FileText },
+    { path: '/exams', label: 'Exams', icon: ClipboardPen },
+    { path: '/results', label: 'Results', icon: ChartColumn },
+    { path: '/attendance', label: 'Attendance', icon: CalendarCheck },
+    { path: '/discussions', label: 'Discussions', icon: MessagesSquare },
+    { path: '/diary', label: 'Class diary', icon: NotebookPen },
+    { path: '/course-gallery', label: 'Self-paced', icon: MonitorPlay },
     { path: '/fees', label: 'Fees', icon: Wallet },
+    { path: '/messages', label: 'Messages', icon: MessageCircle },
   ],
   pages: {
     '': Home, '/courses': Courses, '/course-gallery': CourseGallery, '/curriculum': Courses, '/diary': Diary, '/discussions': Discussions, '/live-classes': LiveClasses, '/timetable': Timetable, '/assignments': Assignments, '/exams': Exams,

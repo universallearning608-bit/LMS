@@ -20,7 +20,7 @@ export const LESSON_TYPES = {
 }
 export const ASSESSMENT_TYPES = { quiz: 'Quiz', coding: 'Coding assignment', project: 'Practical or project' }
 export const STATUS = { draft: ['Draft', 'plain'], review: ['Under review', 'warn'], published: ['Published', 'good'], archived: ['Archived', 'bad'] }
-export const VISIBILITY = { public: 'Public in Course Gallery', institution: 'My institution only', private: 'Private' }
+export const VISIBILITY = { public: 'Public in Self-paced courses', institution: 'My institution only', private: 'Private' }
 
 export function blankLesson(type) {
   const extra = { duration: 10, preview: false, downloads: [] }

@@ -49,7 +49,7 @@ export default function IndependentCourses() {
     toast('Copy created as a draft')
   }
   const archive = async (c) => {
-    if (!(await confirm('Archive this course?', 'It leaves the Course Gallery. Enrolments, progress and versions are kept.', 'Archive'))) return
+    if (!(await confirm('Archive this course?', 'It leaves the students’ Self-paced courses. Enrolments, progress and versions are kept.', 'Archive'))) return
     updateCourse(c.id, (x) => { x.status = 'archived'; x.listed = false; x.submitted = null })
     toast('Course archived')
   }

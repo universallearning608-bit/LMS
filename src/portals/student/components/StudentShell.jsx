@@ -1,4 +1,4 @@
-import { Award, Bell, LogOut, Menu, MessageCircle, Search, UserRound, Wallet } from 'lucide-react'
+import { Award, Bell, LogOut, Menu, MessageCircle, Search, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import Logo from '../../../landing/Logo'
 import { settleExpired } from '../../teacher/services/teacherApi'
@@ -15,14 +15,14 @@ import { preview } from '../../../messaging/model'
 import Backdrop from './Backdrop'
 import { Drawer, ring } from './ui'
 
-const phoneTabs = ['', '/courses', '/assignments', '/timetable']
+const phoneTabs = ['', '/timetable', '/courses', '/assignments']
 
 const Count = ({ n }) => n > 0 && <span className="absolute -top-2 -right-3 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rotation-2 px-1 text-[10px] leading-none font-bold text-night tabular-nums ring-2 ring-white">{n > 99 ? '99+' : n}<span className="sr-only"> new</span></span>
 /* Every page stays in view, in three groups a student can learn at a glance. */
 const groups = [
-  { label: 'Learn', pages: ['', '/courses', '/course-gallery', '/live-classes', '/diary', '/discussions'] },
-  { label: 'Assess', pages: ['/assignments', '/exams', '/results'] },
-  { label: 'Campus', pages: ['/timetable', '/attendance', '/announcements', '/fees'] },
+  { label: 'Today', pages: ['', '/timetable', '/courses', '/live-classes', '/announcements'] },
+  { label: 'My progress', pages: ['/assignments', '/exams', '/results', '/attendance'] },
+  { label: 'More', pages: ['/discussions', '/diary', '/course-gallery', '/fees'] },
 ]
 /* these pages have no heading of their own */
 const untitled = ['/discussions', '/assignments', '/attendance', '/announcements', '/messages', '/certificates', '/fees', '/exams']
@@ -126,7 +126,7 @@ export default function StudentShell({ portal, base, path, college, children }) 
               <div className={`${panelBox} right-0 w-64 p-2`}>
                 <p className="px-3 py-2 text-sm font-semibold">{student.name}<span className="block text-xs font-normal text-night/50">{student.register}</span></p>
                 <ul className="border-t border-night/8 pt-1">
-                  {[['/profile', 'My profile', UserRound], ['/certificates', 'Certificates', Award], ['/fees', 'Fees', Wallet]].map(([to, label, Icon]) => (
+                  {[['/profile', 'My profile', UserRound], ['/certificates', 'Certificates', Award]].map(([to, label, Icon]) => (
                     <li key={to}><a href={base + to} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm hover:bg-night/5 ${ring}`}><Icon size={17} strokeWidth={1.7} aria-hidden /> {label}</a></li>
                   ))}
                   <li className="mt-1 border-t border-night/8 pt-1"><a href="/login" className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm hover:bg-night/5 ${ring}`}><LogOut size={17} strokeWidth={1.7} aria-hidden /> Sign out</a></li>

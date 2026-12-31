@@ -55,7 +55,7 @@ export default function CourseGallery() {
     }
     return (
       <div className="space-y-3">
-        <Button variant="light" onClick={() => go()}><ArrowLeft size={15} aria-hidden /> Course Gallery</Button>
+        <Button variant="light" onClick={() => go()}><ArrowLeft size={15} aria-hidden /> Self-paced courses</Button>
         <Detail content={course.live} students={enrolments.filter((e) => e.courseId === course.id && e.status === 'active').length}
           action={(
             <div className="space-y-2 text-center">
@@ -166,7 +166,7 @@ function Browse({ courses, enrolments, mine, view, go }) {
       <header className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-display text-3xl font-bold tracking-tight">Course catalog</h2>
+            <h2 className="font-display text-3xl font-bold tracking-tight">Self-paced courses</h2>
             <p className="mt-1 max-w-xl text-sm text-night/60">Learn beyond your timetable. Open a course to see its full syllabus before you enrol.</p>
             <p className="mt-2 text-xs font-medium text-night/50">{plural(visible.length, 'course')} · {plural(institutions, 'institution')} · {visible.filter((c) => c.live.settings.price === 'free').length} free</p>
           </div>
