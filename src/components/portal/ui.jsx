@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export const ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night'
 
@@ -33,11 +33,25 @@ export function Button({ variant = 'dark', className = '', ...props }) {
   return <button type="button" className={`inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-35 ${look} ${ring} ${className}`} {...props} />
 }
 
-export function Tabs({ options, value, onChange, label }) {
+export function Tabs({ options, value, onChange, label, wrap = false }) {
+  const group = useRef(null)
+  const [pill, setPill] = useState(null)
+  /* one dark pill that slides to the chosen tab, re-measured when a label or the screen changes size */
+  useLayoutEffect(() => {
+    const measure = () => {
+      const on = group.current.querySelector('[aria-pressed="true"]')
+      setPill(on && on.offsetWidth ? { left: on.offsetLeft, top: on.offsetTop, width: on.offsetWidth } : null)
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    group.current.querySelectorAll('button').forEach((b) => watch.observe(b))
+    return () => watch.disconnect()
+  }, [value, options.length])
   return (
-    <div role="group" aria-label={label} className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-night/8 bg-white p-1">
+    <div ref={group} role="group" aria-label={label} className={`relative flex max-w-full gap-1 border border-night/8 bg-white p-1 ${wrap ? 'flex-wrap rounded-3xl' : 'overflow-x-auto rounded-full'}`}>
+      {pill && <span aria-hidden className="absolute top-0 left-0 h-9 rounded-full bg-night transition-[translate,width] duration-300 ease-out motion-reduce:transition-none" style={{ translate: `${pill.left}px ${pill.top}px`, width: pill.width }} />}
       {options.map(([key, text]) => (
-        <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)} className={`h-9 shrink-0 rounded-full px-4 text-sm text-night/60 aria-pressed:bg-night aria-pressed:text-ink ${ring}`}>
+        <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)} className={`relative h-9 shrink-0 rounded-full px-4 text-sm text-night/60 transition-colors duration-300 ease-out hover:bg-night/6 hover:text-night aria-pressed:text-ink aria-pressed:hover:bg-transparent motion-reduce:transition-none ${ring} focus-visible:-outline-offset-2`}>
           {text}
         </button>
       ))}

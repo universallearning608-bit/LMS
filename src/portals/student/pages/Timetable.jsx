@@ -1,4 +1,4 @@
-import { Check, Coffee, FlaskConical, MapPin, Utensils, Video } from 'lucide-react'
+import { CalendarClock, Check, Coffee, FlaskConical, MapPin, Utensils, Video } from 'lucide-react'
 import { useState } from 'react'
 import { colours } from '../components/CourseCover'
 import { Tabs } from '../components/ui'
@@ -35,27 +35,24 @@ const Time = ({ period }) => (
   </span>
 )
 
-/* Today's classes are in full subject colour; other days are a quiet tint of the same colour. */
+/* White blocks with a subject dot; only the next class is filled. */
 function Lesson({ day, period }) {
   const found = slot(day, period.time)
-  if (!found) return <div className="grid h-(--row) min-h-15 place-items-center rounded-2xl border border-dashed border-night/15 text-xs text-night/40">Free</div>
+  if (!found) return <div className="grid h-(--row) min-h-15 place-items-center rounded-lg border border-dashed border-night/12 text-xs text-night/35">Free</div>
   const [, id, room] = found
   const c = course(id)
   const [bright, deep] = colours[c.art]
-  const live = day === today
-  const isNext = live && period.time === next
+  const isNext = day === today && period.time === next
   const Icon = placeIcon(room)
   return (
-    <div
-      className={`relative flex h-(--row) min-h-15 flex-col justify-center overflow-hidden rounded-2xl px-3 ${live ? 'text-white' : 'text-night'} ${isNext ? 'ring-2 ring-night ring-offset-2' : ''}`}
-      style={{ background: live ? `linear-gradient(205deg, ${bright}, ${deep} 75%)` : `color-mix(in srgb, ${bright} 11%, white)` }}
-    >
-      {!live && <span aria-hidden className="absolute inset-y-2.5 left-0 w-1 rounded-r-full" style={{ background: bright }} />}
-      <p className="truncate font-display text-[13px] leading-snug font-bold tracking-tight">{c.name}</p>
-      <p className={`hidden truncate text-[11px] leading-snug [@media(min-height:760px)]:block ${live ? 'text-white/75' : 'text-night/50'}`}>{c.teacher}</p>
-      <p className={`mt-0.5 flex items-center gap-1.5 text-xs whitespace-nowrap ${live ? 'text-white/90' : 'text-night/65'}`}>
-        <Icon size={13} aria-hidden style={live ? undefined : { color: deep }} /> {room}
-        {isNext && <span className="ml-auto rounded-full bg-white px-2 text-[10px] leading-4 font-semibold text-night">Next</span>}
+    <div className={`flex h-(--row) min-h-15 flex-col justify-center overflow-hidden rounded-lg border px-3 transition-[border-color,box-shadow] duration-200 ${isNext ? 'border-night bg-night text-ink shadow-md shadow-night/15' : `${day === today ? 'border-night/15 bg-night/4' : 'border-night/8 bg-white'} text-night hover:border-night/25 hover:shadow-md hover:shadow-night/5`}`}>
+      <p className="flex items-center gap-2 font-display text-[13px] leading-snug font-bold tracking-tight">
+        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: bright }} /><span className="truncate">{c.name}</span>
+      </p>
+      <p className={`hidden truncate pl-4 text-[11px] leading-snug [@media(min-height:760px)]:block ${isNext ? 'text-ink/60' : 'text-night/45'}`}>{c.teacher}</p>
+      <p className={`mt-1 flex items-center gap-1.5 pl-4 text-[11px] font-medium whitespace-nowrap ${isNext ? 'text-ink/85' : ''}`} style={isNext ? undefined : { color: deep }}>
+        <Icon size={12} aria-hidden /> {room}
+        {isNext && <span className="ml-auto rounded bg-mint px-1.5 text-[10px] leading-4 font-bold text-night">Next</span>}
       </p>
     </div>
   )
@@ -67,21 +64,23 @@ function UpNext() {
   const c = course(id)
   const Icon = placeIcon(room)
   return (
-    <section aria-label="Up next" className="relative isolate flex min-h-22 flex-wrap items-center justify-between gap-x-6 gap-y-3 overflow-hidden rounded-3xl bg-night px-5 py-3 text-ink">
-      <div aria-hidden className="absolute -top-32 -left-10 -z-10 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(111_240_189/0.3),transparent)]" />
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-mint">Up next, today at {clock(next)} {half(next)}</p>
-        <h2 className="font-display text-xl font-bold tracking-tight">{c.name}</h2>
-        <p className="flex items-center gap-1.5 text-xs text-ink/65"><Icon size={13} aria-hidden /> {room} with {c.teacher}</p>
+    <section aria-label="Up next" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-night/8 bg-white px-4 py-3 shadow-sm shadow-night/5 sm:px-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-night text-mint"><CalendarClock size={18} /></span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-night/55">Up next, today at {clock(next)} {half(next)}</p>
+          <h3 className="font-display text-lg leading-snug font-bold tracking-tight">{c.name}</h3>
+          <p className="flex items-center gap-1.5 text-xs text-night/55"><Icon size={13} aria-hidden /> {room} with {c.teacher}</p>
+        </div>
       </div>
-      <ol aria-label="Today's classes" className="flex gap-2 max-sm:w-full">
+      <ol aria-label="Today's classes" className="flex divide-x divide-night/8 overflow-hidden rounded-lg border border-night/8 max-sm:w-full">
         {week[today].map(([time, courseId]) => {
           const isNext = time === next
           const done = minutes(time) < minutes(next)
           return (
-            <li key={time} className={`min-w-0 flex-1 rounded-2xl px-3 py-2 sm:w-28 sm:flex-none ${isNext ? 'bg-mint text-night' : 'bg-white/8'}`}>
-              <p className={`flex items-center justify-between gap-1 text-[11px] tabular-nums ${isNext ? '' : 'text-ink/55'}`}>{clock(time)}{done && <Check size={12} aria-label="Done" />}</p>
-              <p className="truncate font-display text-sm font-bold">{course(courseId).code}</p>
+            <li key={time} className={`min-w-0 flex-1 px-3 py-2 sm:w-24 sm:flex-none ${isNext ? 'bg-night text-ink' : 'bg-night/2'}`}>
+              <p className={`flex items-center justify-between gap-1 text-[11px] tabular-nums ${isNext ? 'text-ink/65' : 'text-night/45'}`}>{clock(time)}{done && <Check size={12} aria-label="Done" />}</p>
+              <p className={`truncate font-display text-sm font-bold ${done ? 'text-night/45' : ''}`}>{course(courseId).code}</p>
             </li>
           )
         })}
@@ -96,23 +95,26 @@ export default function Timetable() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap justify-between gap-x-4 text-sm text-night/55">
-        <p>{student.programme}, {student.semester}, {student.section}</p>
-        <p>{all.length} classes a week, {all.filter(([, , r]) => r.endsWith('lab')).length} labs, {all.filter(([, , r]) => r === 'Online').length} online</p>
-      </div>
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 className="font-display text-3xl font-bold tracking-tight">Timetable</h2>
+          <p className="mt-1 text-sm text-night/55">{student.programme}, {student.semester}, {student.section}</p>
+        </div>
+        <p className="text-sm text-night/55">{all.length} classes a week, {all.filter(([, , r]) => r.endsWith('lab')).length} labs, {all.filter(([, , r]) => r === 'Online').length} online</p>
+      </header>
 
       <UpNext />
 
       {/* full week on wide screens; --row splits the height left on screen between the four periods */}
-      <section className="overflow-x-auto rounded-3xl border border-night/8 bg-white p-2 max-lg:hidden">
-        <table className="[--row:max(3.75rem,calc((100svh-26.5rem)/4))] w-full min-w-[46rem] table-fixed border-separate border-spacing-1.5">
+      <section className="overflow-x-auto rounded-2xl border border-night/8 bg-white p-2 shadow-sm shadow-night/5 max-lg:hidden">
+        <table className="[--row:max(3.75rem,calc((100svh-34rem)/4))] w-full min-w-[46rem] table-fixed border-separate border-spacing-1.5">
           <caption className="sr-only">Weekly timetable: classes for each period, Monday to Friday</caption>
           <thead>
             <tr>
               <th scope="col" className="w-24"><span className="sr-only">Time</span></th>
               {Object.keys(week).map((d) => (
-                <th key={d} scope="col" className={`h-9 rounded-full font-display text-sm font-semibold ${d === today ? 'bg-night text-ink' : 'text-night/55'}`}>
-                  {names[d]}{d === today && <span className="ml-2 inline-block size-1.5 rounded-full bg-mint align-middle"><span className="sr-only">Today</span></span>}
+                <th key={d} scope="col" className={`h-9 border-b-2 font-display text-sm ${d === today ? 'border-night font-bold text-night' : 'border-night/8 font-semibold text-night/45'}`}>
+                  {names[d]}{d === today && <span className="ml-2 inline-block size-1.5 rounded-full bg-mint-deep align-middle"><span className="sr-only">Today</span></span>}
                 </th>
               ))}
             </tr>
@@ -130,7 +132,7 @@ export default function Timetable() {
                       <span className="flex items-center gap-1.5"><p.icon size={12} aria-hidden />{p.pause}, {length(p)}</span>
                     </p>
                   </td>
-                ) : Object.keys(week).map((d) => <td key={d} className="align-top"><Lesson day={d} period={p} /></td>)}
+                ) : Object.keys(week).map((d) => <td key={d} className={`rounded-lg align-top ${d === today ? 'bg-night/4' : ''}`}><Lesson day={d} period={p} /></td>)}
               </tr>
             ))}
           </tbody>
@@ -140,7 +142,7 @@ export default function Timetable() {
       {/* one day at a time on phones and tablets */}
       <div className="[--row:4.5rem] lg:hidden">
         <Tabs label="Day" value={day} onChange={setDay} options={Object.keys(week).map((d) => [d, d === today ? `${d}, today` : d])} />
-        <ol className="mt-3 space-y-2.5 rounded-3xl bg-white p-3">
+        <ol className="mt-3 space-y-2.5 rounded-2xl bg-white p-3">
           {periods.map((p) => (
             <li key={p.time} className="flex items-center gap-3">
               <div className="w-20 shrink-0"><span className="sr-only">{span(p)}</span>{p.pause ? <span aria-hidden className="text-[10px] whitespace-nowrap text-night/40">{clock(p.time)} - {clock(p.end)}</span> : <Time period={p} />}</div>

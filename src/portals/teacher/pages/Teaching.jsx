@@ -30,7 +30,7 @@ export default function Teaching() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-night/8 bg-white p-2 shadow-sm shadow-night/5 print:hidden [&>select]:!rounded-lg">
         <Tabs label="Lesson plans and diary" value={tab} onChange={(t) => go(t)} options={tabs} />
         {tab !== 'reports' && <Pick label="Class" value={cls.id} onChange={(v) => go(tab, v)} options={classes.map(classOption)} />}
       </div>

@@ -7,9 +7,9 @@ import { classTitle } from '../../lib/classes'
 import { niceDate } from '../../lib/grades'
 import { confirm, toast } from '../../services/notify'
 import { uid, updateClass } from '../../services/teacherApi'
-import { field, link, note } from '../kit'
+import { field, link } from '../kit'
 import { weekday } from '../sessionForm'
-import { Box, TopicPicker, error } from './parts'
+import { Box, TopicPicker, error, footer, sheet } from './parts'
 
 export const when = (s) => `${weekday(s.date)} ${niceDate(s.date)}, ${s.start}`
 
@@ -72,8 +72,11 @@ export default function PlanForm({ cls, classes, session, onClose }) {
 
   return (
     <Drawer title={plan ? 'Edit lesson plan' : 'Plan this lesson'} onClose={onClose}>
-      <p className={note}>{classTitle(cls)}<br />{when(session)} to {session.end}, {session.type}</p>
-      <form noValidate onSubmit={save} className="mt-4 space-y-4">
+      <div className="rounded-xl bg-night px-4 py-3 text-ink">
+        <p className="text-sm font-semibold">{classTitle(cls)}</p>
+        <p className="mt-0.5 text-xs text-ink/65">{when(session)} to {session.end} · {session.type}</p>
+      </div>
+      <form noValidate onSubmit={save} className={`mt-5 space-y-5 ${sheet}`}>
         {earlier.length > 0 && (
           <label className="block text-sm font-medium">Reuse a previous plan
             <select value="" onChange={(e) => reuse(e.target.value)} className={`${field} font-normal`}>
@@ -92,7 +95,7 @@ export default function PlanForm({ cls, classes, session, onClose }) {
           <legend className="text-sm font-medium">Teaching methods</legend>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {TEACHING_METHODS.map((m) => (
-              <label key={m} className="flex cursor-pointer items-center gap-2 rounded-full border border-night/12 px-3 py-1.5 text-sm has-checked:border-night has-checked:bg-night has-checked:text-ink">
+              <label key={m} className="flex cursor-pointer items-center gap-2 rounded-lg border border-night/12 px-3 py-2 text-sm font-medium hover:border-night/35 has-checked:border-night has-checked:bg-night has-checked:text-ink">
                 <input type="checkbox" className="size-3.5 accent-mint" checked={v.methods.includes(m)} onChange={(e) => { set('methods')(e.target.checked ? [...v.methods, m] : v.methods.filter((x) => x !== m)); leave('methods')() }} />{m}
               </label>
             ))}
@@ -108,10 +111,10 @@ export default function PlanForm({ cls, classes, session, onClose }) {
           {suggest('references', 'Add from course materials', materials)}
         </div>
         <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-night" checked={v.shared} onChange={(e) => set('shared')(e.target.checked)} />Show these topics to students as upcoming</label>
-        <Button type="submit" className="w-full" disabled={!valid}>Save lesson plan</Button>
+        <div className={footer}><Button type="submit" className="w-full !rounded-lg" disabled={!valid}>Save lesson plan</Button></div>
       </form>
       {plan && (
-        <div className="mt-5 space-y-3 border-t border-night/10 pt-4">
+        <div className={`mt-10 space-y-3 border-t border-night/10 pt-4 ${sheet}`}>
           <label className="block text-sm font-medium">Move this plan to another session
             <select value="" onChange={(e) => move(e.target.value)} disabled={!free.length} className={`${field} font-normal`}>
               <option value="">{free.length ? 'Choose a session' : 'No free session after this one'}</option>

@@ -1,6 +1,8 @@
+export const finalOf = ({ c, a, sid }) => { const item = gradeItems(c).find((i) => i.id === a.id); return item ? finalMark(c, item, sid) : null }
+
 /* What faculty have published for the signed-in student, with where each one stands. */
 import { blocked, dueFor, groupOf, statusOf } from '../../../assignments/model'
-import { nowLocal } from '../../teacher/lib/grades'
+import { finalMark, gradeItems, nowLocal } from '../../teacher/lib/grades'
 import { useData } from '../../teacher/services/teacherApi'
 import { student } from '../data'
 

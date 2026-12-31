@@ -5,9 +5,9 @@ import { ENGAGEMENT, STATUS, curriculumTopics, diary, emptyText, entryFor, lesso
 import { classTitle } from '../../lib/classes'
 import { niceDate, nowLocal } from '../../lib/grades'
 import { uid, updateClass } from '../../services/teacherApi'
-import { field, note } from '../kit'
+import { field } from '../kit'
 import { when } from './PlanForm'
-import { Box, TopicPicker, error } from './parts'
+import { Box, TopicPicker, error, footer, sheet } from './parts'
 
 export default function DiaryForm({ cls, session, onClose }) {
   const entry = entryFor(cls, session.id)
@@ -43,25 +43,28 @@ export default function DiaryForm({ cls, session, onClose }) {
   }
 
   const group = (title, hint) => (
-    <div className="border-b border-night/10 pt-2 pb-1">
-      <h3 className="font-display text-base font-semibold">{title}</h3>
+    <div className="-mx-5 mt-2 border-y border-night/8 bg-night/[0.035] px-5 py-2.5 sm:-mx-6 sm:px-6">
+      <h3 className="font-display text-sm font-bold">{title}</h3>
       <p className="text-xs text-night/50">{hint}</p>
     </div>
   )
 
   return (
     <Drawer title={entry ? 'Edit diary entry' : 'Teaching diary'} onClose={onClose}>
-      <p className={note}>{classTitle(cls)}<br />{when(session)} to {session.end}, {session.type}{session.room ? `, ${session.room}` : ''}</p>
-      <form noValidate onSubmit={(e) => { e.preventDefault(); save(true) }} className="mt-4 space-y-4">
+      <div className="rounded-xl bg-night px-4 py-3 text-ink">
+        <p className="text-sm font-semibold">{classTitle(cls)}</p>
+        <p className="mt-0.5 text-xs text-ink/65">{when(session)} to {session.end} · {session.type}{session.room ? ` · ${session.room}` : ''}</p>
+      </div>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); save(true) }} className={`mt-5 space-y-4 ${sheet}`}>
         {group('Topics', plan ? 'Planned topics come from the lesson plan. Mark each one.' : 'This session had no lesson plan. Tick what you taught.')}
         {planned.length > 0 && (
           <ul className="space-y-3">
             {planned.map((t) => (
               <li key={t.id}>
                 <p className="text-sm font-medium">{t.title}</p>
-                <div role="radiogroup" aria-label={`${t.title}: how far`} className="mt-1.5 flex flex-wrap gap-2">
+                <div role="radiogroup" aria-label={`${t.title}: how far`} className="mt-1.5 grid grid-cols-3 gap-1 rounded-xl bg-night/5 p-1">
                   {Object.entries(STATUS).map(([key, label]) => (
-                    <label key={key} className="cursor-pointer rounded-full border border-night/12 px-3 py-1.5 text-sm has-checked:border-night has-checked:bg-night has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-night">
+                    <label key={key} className="cursor-pointer rounded-lg px-2 py-2 text-center text-xs font-semibold has-checked:bg-night has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-night">
                       <input type="radio" name={t.id} className="sr-only" checked={t.status === key} onChange={() => mark(t.id, key)} />{label}
                     </label>
                   ))}
@@ -101,9 +104,9 @@ export default function DiaryForm({ cls, session, onClose }) {
         <Box label="Other private remarks" value={v.remarks} onChange={set('remarks')} />
         <Box label="Plan for the next session" value={v.next} onChange={set('next')} />
 
-        <div className="flex gap-2">
-          <Button type="submit" className="flex-1" disabled={!valid}>Save and publish</Button>
-          <Button variant="light" className="flex-1" disabled={!valid} onClick={() => save(false)}>{entry?.published ? 'Unpublish and save' : 'Save privately'}</Button>
+        <div className={`flex gap-2 ${footer}`}>
+          <Button type="submit" className="flex-1 !rounded-lg" disabled={!valid}>Save and publish</Button>
+          <Button variant="light" className="flex-1 !rounded-lg" disabled={!valid} onClick={() => save(false)}>{entry?.published ? 'Unpublish and save' : 'Save privately'}</Button>
         </div>
       </form>
     </Drawer>

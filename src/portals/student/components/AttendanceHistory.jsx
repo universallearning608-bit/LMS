@@ -1,46 +1,89 @@
-/* Totals for each subject, then every session with the student's status. */
+/* Every session as a day-by-day register, with filters. */
+import { Check, Clock, X } from 'lucide-react'
 import { useState } from 'react'
-import { monthName, statusName, statusTone } from '../../teacher/components/attendance/model'
-import { Chip, Pick, Table } from '../../teacher/components/kit'
-import { niceDate } from '../../teacher/lib/grades'
-import { Button } from './ui'
+import { monthName, statusName } from '../../teacher/components/attendance/model'
+import { Button, ring } from './ui'
 
-const PAGE = 20
+const DAYS_SHOWN = 7
+const control = `h-10 max-w-full rounded-lg border border-night/10 bg-white px-3 text-sm hover:border-night/25 ${ring}`
+const looks = {
+  P: { icon: Check, badge: 'bg-mint/45', box: 'border-night/8' },
+  OD: { icon: Check, badge: 'bg-mint/45', box: 'border-night/8' },
+  L: { icon: Clock, badge: 'bg-warning/45', box: 'border-warning bg-warning/8' },
+  A: { icon: X, badge: 'bg-rotation-2/45', box: 'border-rotation-2/60 bg-rotation-2/8' },
+}
+const part = (date, options) => new Date(`${date}T12:00`).toLocaleDateString('en-GB', options)
 
 export default function HistoryList({ subjects }) {
   const [f, setF] = useState({ subject: '', type: '', month: '', status: '' })
-  const [limit, setLimit] = useState(PAGE)
-  const set = (patch) => { setF((x) => ({ ...x, ...patch })); setLimit(PAGE) }
-  const all = subjects.flatMap((s) => s.history).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start))
-  const rows = all.filter((r) => (!f.subject || r.classId === f.subject) && (!f.type || r.type === f.type) && (!f.month || r.date.startsWith(f.month)) && (!f.status || r.mark === f.status))
-  const pct = (t) => (t.held ? `${t.percent}% (${t.attended}/${t.held})` : '-')
+  const [limit, setLimit] = useState(DAYS_SHOWN)
+  const set = (patch) => { setF((x) => ({ ...x, ...patch })); setLimit(DAYS_SHOWN) }
+  const all = subjects.flatMap((s) => s.history).sort((a, b) => b.date.localeCompare(a.date) || a.start.localeCompare(b.start))
+  const scoped = all.filter((r) => (!f.subject || r.classId === f.subject) && (!f.type || r.type === f.type) && (!f.month || r.date.startsWith(f.month)))
+  const rows = scoped.filter((r) => !f.status || r.mark === f.status)
+  const dates = [...new Set(rows.map((r) => r.date))]
+  const picks = [
+    ['subject', 'Subject', 'All subjects', subjects.map((s) => [s.id, s.name])],
+    ['type', 'Session type', 'All session types', [...new Set(all.map((r) => r.type))].map((t) => [t, t])],
+    ['month', 'Month', 'All months', [...new Set(all.map((r) => r.date.slice(0, 7)))].map((m) => [m, monthName(m)])],
+  ]
 
   return (
-    <>
-      <h2 className="pt-2 font-display text-lg font-semibold tracking-tight">By subject</h2>
-      <Table head={['Subject', 'Conducted', 'Attended', 'Lectures', 'Practicals', 'Overall']} rows={subjects.map((s) => ({
-        key: s.id,
-        sort: [s.name, s.held, s.attended, s.lectures.percent ?? -1, s.practicals.percent ?? -1, s.percent],
-        cells: [<span className="font-medium">{s.name}</span>, s.held, s.attended, pct(s.lectures), pct(s.practicals), <Chip tone={s.percent < 75 ? 'bad' : 'good'}>{s.percent}%{s.percent < 75 && ', shortage'}</Chip>],
-      }))} />
-      <div className="flex flex-wrap items-center gap-2 pt-2">
-        <h2 className="mr-auto font-display text-lg font-semibold tracking-tight">Attendance history</h2>
-        <Pick label="Subject" value={f.subject} onChange={(v) => set({ subject: v })} options={[['', 'All subjects'], ...subjects.map((s) => [s.id, s.name])]} />
-        <Pick label="Session type" value={f.type} onChange={(v) => set({ type: v })} options={[['', 'All session types'], ...[...new Set(all.map((r) => r.type))].map((t) => [t, t])]} />
-        <Pick label="Month" value={f.month} onChange={(v) => set({ month: v })} options={[['', 'All months'], ...[...new Set(all.map((r) => r.date.slice(0, 7)))].map((m) => [m, monthName(m)])]} />
-        <Pick label="Status" value={f.status} onChange={(v) => set({ status: v })} options={[['', 'All statuses'], ['P', 'Present'], ['A', 'Absences only'], ['L', 'Late']]} />
-      </div>
-      <Table head={['Date', 'Subject', 'Session', 'Status']} empty="No session matches." rows={rows.slice(0, limit).map((r) => ({
-        key: r.key,
-        sort: [r.date + r.start, r.subject, r.type, r.mark],
-        cells: [
-          <><span className="block">{niceDate(r.date)}</span><span className="text-xs text-night/50">{r.start} to {r.end}</span></>,
-          r.subject,
-          <><span className="block">{r.type}</span><span className="text-xs text-night/50">{r.room}</span></>,
-          <><Chip tone={statusTone(r.mark)}>{statusName(r.mark)}</Chip>{r.corrected && <span className="ml-2 text-xs text-night/50">Corrected</span>}</>,
-        ],
-      }))} />
-      {rows.length > limit && <Button variant="light" onClick={() => setLimit(limit + PAGE)}>Show more ({rows.length - limit} left)</Button>}
-    </>
+    <section aria-label="Attendance history" className="overflow-hidden rounded-2xl border border-night/8 bg-white shadow-sm shadow-night/5">
+      <header className="space-y-3 border-b-2 border-night px-5 py-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="mr-auto font-display text-lg font-bold tracking-tight">Attendance register</h2>
+          {picks.map(([key, label, every, options]) => (
+            <select key={key} aria-label={label} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} className={control}>
+              <option value="">{every}</option>
+              {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select>
+          ))}
+        </div>
+        <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
+          {[['', 'All sessions'], ['P', 'Present'], ['A', 'Absent'], ['L', 'Late']].map(([code, name]) => (
+            <button key={code} type="button" aria-pressed={f.status === code} onClick={() => set({ status: code })} className={`flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors ${f.status === code ? 'border-night bg-night text-ink' : 'border-night/10 text-night/60 hover:border-night/30 hover:text-night'} ${ring}`}>
+              {code && <span aria-hidden className={`size-2 rounded-full ${looks[code].badge}`} />}{name}
+              <span className="tabular-nums opacity-60">{code ? scoped.filter((r) => r.mark === code).length : scoped.length}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <ol className="divide-y divide-night/8">
+        {dates.slice(0, limit).map((date) => {
+          const list = rows.filter((r) => r.date === date)
+          const day = scoped.filter((r) => r.date === date)
+          return (
+            <li key={date} className="flex gap-4 px-5 py-4 max-sm:flex-col">
+              <div className="flex w-20 shrink-0 flex-col items-center self-start overflow-hidden rounded-lg border border-night/10 text-center max-sm:w-full">
+                <p className="w-full bg-night py-1 text-[11px] font-semibold text-ink">{part(date, { month: 'short', year: 'numeric' })}</p>
+                <p className="pt-1 font-display text-2xl leading-tight font-bold tabular-nums">{part(date, { day: 'numeric' })}</p>
+                <p className="text-[11px] text-night/50">{part(date, { weekday: 'long' })}</p>
+                <p className="mt-1 w-full border-t border-night/8 py-1 text-[11px] font-semibold tabular-nums">{day.filter((r) => r.mark !== 'A').length}/{day.length} attended</p>
+              </div>
+              <ul className="grid min-w-0 flex-1 content-start gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((r) => {
+                  const { icon: Icon, badge, box } = looks[r.mark] ?? looks.P
+                  return (
+                    <li key={r.key} className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 ${box}`}>
+                      <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-md ${badge}`}><Icon size={14} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold" title={r.subject}>{r.subject}</span>
+                        <span className="block text-xs text-night/50 tabular-nums">{r.start} to {r.end}</span>
+                        <span className="block truncate text-xs text-night/50">{r.type}, {r.room}{r.corrected && ', corrected'}</span>
+                        <span className="sr-only">{statusName(r.mark)}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </li>
+          )
+        })}
+      </ol>
+      {!dates.length && <p className="px-5 py-6 text-sm text-night/55">No session matches.</p>}
+      {dates.length > limit && <div className="flex justify-center border-t border-night/8 py-3"><Button variant="light" className="h-9 !rounded-lg" onClick={() => setLimit(limit + DAYS_SHOWN)}>Show earlier days ({dates.length - limit} left)</Button></div>}
+    </section>
   )
 }

@@ -1,5 +1,5 @@
 /* The quizzes and examinations teachers have set for this student: instructions, attempt, result. */
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { RubricView } from '../../../components/grading/Rubric'
 import { TYPE_NAMES, answerText, applyPatch, attemptsFor, autoMarked, correct, countOf, endFor, keyText, logEvent, newRun, overdue, paperOf, resumesLeft, settle, submitLive, tried, triesOf } from '../../../assessments/model'
@@ -7,6 +7,7 @@ import Player, { QuestionBody, answered } from '../../../assessments/Player'
 import { examMax, examResult, finalMark, gradeItems, niceWhen, nowLocal } from '../../teacher/lib/grades'
 import { updateClass, useData } from '../../teacher/services/teacherApi'
 import { student } from '../data'
+import Board from './exam/Board'
 import { Button, ring } from './ui'
 
 const Box = ({ children }) => <section className="space-y-4 rounded-3xl border border-night/8 bg-white p-5">{children}</section>
@@ -76,34 +77,7 @@ export default function Assessments() {
   if (row) return <Detail row={row} back={() => go(null)} start={start} resume={resume} />
 
   if (!rows.length) return <Box><p className="text-sm text-night/60">No online quizzes or examinations have been assigned to you yet.</p></Box>
-  return (
-    <div className="space-y-5">
-      {[['Open to attempt', 0], ['Coming up', 1], ['Done', 2]].map(([title, group]) => {
-        const list = rows.filter((r) => r.group === group).sort((a, b) => (group === 2 ? b.e.start.localeCompare(a.e.start) : a.e.start.localeCompare(b.e.start)))
-        if (!list.length) return null
-        return (
-          <section key={title} aria-label={title}>
-            <h2 className="mb-2 font-display text-lg font-semibold tracking-tight">{title}</h2>
-            <ul className="space-y-2">
-              {list.map((r) => (
-                <li key={r.c.id + r.e.id}>
-                  <button type="button" onClick={() => go(r.e.id)} className={`flex w-full flex-wrap items-center gap-3 rounded-3xl border border-night/8 bg-white p-4 text-left hover:border-night/35 ${ring}`}>
-                    <span className="mr-auto min-w-0 basis-60">
-                      <span className="block font-semibold">{r.e.title}</span>
-                      <span className="block text-xs text-night/55">{r.c.subject}, {r.e.kind === 'Quiz' ? 'quiz' : 'examination'}, {r.e.duration} minutes, {examMax(r.e)} marks</span>
-                      <span className="block text-xs text-night/55">{niceWhen(r.e.start)} to {niceWhen(r.e.end)}</span>
-                    </span>
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${group === 0 ? 'bg-mint' : 'bg-night/6'}`}>{r.label}</span>
-                    <span className="inline-flex items-center gap-1 text-sm font-medium">{r.act}<ArrowRight size={14} aria-hidden /></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      })}
-    </div>
-  )
+  return <Board rows={rows} open={go} />
 }
 
 function Detail({ row, back, start, resume }) {

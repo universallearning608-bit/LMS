@@ -1,18 +1,16 @@
 /* Academic classes: the student's cards, and the learning space of the one they open.
    Independent courses are in the Gallery. */
-import { ArrowLeft, Play, Search } from 'lucide-react'
+import { ArrowLeft, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { classTitle } from '../../teacher/lib/classes'
-import { niceWhen, nowLocal } from '../../teacher/lib/grades'
-import JoinClass from '../components/JoinClass'
+import { nowLocal } from '../../teacher/lib/grades'
+import ClassesHome from '../components/class/ClassesHome'
 import Materials from '../components/class/Materials'
 import Overview from '../components/class/Overview'
 import ProgressTab from '../components/class/ProgressTab'
 import Syllabus from '../components/class/Syllabus'
 import Work from '../components/class/Work'
 import { standing } from '../components/Assessments'
-import { Button, Progress, Tabs, ring, tones } from '../components/ui'
-import { student } from '../data'
+import { Button, ring, tones } from '../components/ui'
 import { classLink, educatorOf, markSeen, useMyClasses } from '../services/learning'
 
 const tabs = [['overview', 'Overview'], ['curriculum', 'Curriculum and syllabus'], ['materials', 'Learning materials'], ['progress', 'Progress'], ['work', 'Quizzes and lectures']]
@@ -26,7 +24,6 @@ const read = () => {
 }
 
 const Count = ({ n }) => n > 0 && <span className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-rotation-2 px-1.5 align-middle text-[11px] font-bold text-night tabular-nums">{n}<span className="sr-only"> new</span></span>
-const many = (n, word) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`
 /* which list of new things each section shows */
 const freshKey = { materials: 'materials', work: 'work', curriculum: 'curriculum' }
 
@@ -67,7 +64,7 @@ export default function Courses() {
   }, [unseen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (route.id && !entry) return <p className={empty}>You do not have access to this class. <a href="/student/courses" className="underline">See your classes</a>.</p>
-  if (!entry) return <Dashboard classes={classes} go={go} />
+  if (!entry) return <ClassesHome classes={classes} go={go} />
 
   const { cls, progress, resume } = entry
   const deadlines = deadlinesFor(entry)
@@ -76,71 +73,34 @@ export default function Courses() {
   return (
     <div className="space-y-3">
       <button type="button" onClick={() => go('')} className={`inline-flex items-center gap-1.5 text-sm text-night/55 hover:text-night ${ring}`}><ArrowLeft size={15} aria-hidden /> All classes</button>
-      <section aria-label="Class" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-night px-5 py-4 text-ink">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-mint">{cls.code}, {cls.academicYear}, semester {cls.semester}, section {cls.section}{cls.status === 'archived' && ', archived'}</p>
-          <h2 className="font-display text-xl font-semibold tracking-tight">{classTitle(cls)}</h2>
-          <p className="text-xs text-ink/65">{educatorOf(cls).name}. {progress.done} of {progress.total} lessons completed</p>
+      <section aria-label="Class" className={`overflow-hidden rounded-3xl border border-night/8 ${tones[cls.tone]}`}>
+        <div className="flex flex-wrap items-center gap-5 p-5 sm:p-7">
+          <div className="min-w-0 flex-1 basis-72">
+            <p className="flex flex-wrap gap-1.5 text-xs font-semibold">
+              {[cls.code, `Section ${cls.section}`, `Semester ${cls.semester}`, cls.academicYear, cls.status === 'archived' && 'Archived'].filter(Boolean).map((t) => <span key={t} className="rounded-full bg-white/70 px-2.5 py-1">{t}</span>)}
+            </p>
+            <h2 className="mt-3 font-display text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{cls.subject}</h2>
+            <p className="mt-1 text-sm text-night/60">{cls.name}, with {educatorOf(cls).name}</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div role="img" aria-label={`${progress.percent}% of lessons completed`} className="grid size-20 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--color-night) ${progress.percent}%, rgb(21 22 26 / 0.1) 0)` }}>
+              <span className="grid size-16 place-items-center rounded-full bg-white font-display text-lg font-bold tabular-nums">{progress.percent}%</span>
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-semibold">{progress.done} of {progress.total} lessons</p>
+              {resume.item && cls.status !== 'archived' && <Button onClick={() => open('materials', resume.item.id)}><Play size={14} fill="currentColor" aria-hidden /> {progress.opened ? 'Resume learning' : 'Start learning'}</Button>}
+            </div>
+          </div>
         </div>
-        {resume.item && cls.status !== 'archived' && <Button variant="mint" onClick={() => open('materials', resume.item.id)}><Play size={14} fill="currentColor" aria-hidden /> Resume learning</Button>}
+        <div role="group" aria-label="Class sections" className="relative flex gap-1 overflow-x-auto bg-white px-3 sm:px-5">
+          {tabs.map(([k, t]) => <button key={k} type="button" aria-pressed={route.tab === k} onClick={() => open(k)} className={`flex h-13 shrink-0 items-center border-b-3 border-transparent px-3 text-sm text-night/55 hover:text-night aria-pressed:border-night aria-pressed:font-semibold aria-pressed:text-night ${ring} focus-visible:-outline-offset-4`}>{t}<Count n={entry.fresh[freshKey[k]]?.length} /></button>)}
+        </div>
       </section>
-      <Tabs label="Class sections" value={route.tab} onChange={(t) => open(t)} options={tabs.map(([k, t]) => [k, <>{t}<Count n={entry.fresh[freshKey[k]]?.length} /></>])} />
-      {route.tab === 'overview' && <Overview entry={entry} deadlines={deadlines} />}
+      {route.tab === 'overview' && <Overview entry={entry} deadlines={deadlines} open={open} />}
       {route.tab === 'curriculum' && <Syllabus key={cls.id} entry={entry} />}
       {route.tab === 'materials' && <Materials entry={entry} itemId={route.item} open={open} marked={marked} />}
       {route.tab === 'progress' && <ProgressTab entry={entry} open={open} deadlines={deadlines} />}
       {route.tab === 'work' && <Work entry={entry} marked={marked} />}
-    </div>
-  )
-}
-
-function Dashboard({ classes, go }) {
-  const [show, setShow] = useState(() => (classes.some((c) => c.phase === 'active') || !classes.length ? 'active' : 'completed'))
-  const [query, setQuery] = useState('')
-  const [joining, setJoining] = useState(false)
-  const count = (k) => classes.filter((c) => c.phase === k).length
-  const list = classes.filter((c) => c.phase === show && `${classTitle(c.cls)} ${c.cls.subject} ${c.cls.code} ${educatorOf(c.cls).name}`.toLowerCase().includes(query.trim().toLowerCase()))
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap justify-between gap-x-4 text-sm text-night/55">
-        <p>{student.programme}, {student.semester}, {student.section}</p>
-        <button type="button" onClick={() => setJoining(true)} className={`font-medium text-night underline underline-offset-4 ${ring}`}>Join a class</button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs label="Filter classes" value={show} onChange={setShow} options={[['active', `Active (${count('active')})`], ['completed', `Completed (${count('completed')})`], ['archived', `Archived (${count('archived')})`]]} />
-        <label className="ml-auto flex h-11 items-center gap-2.5 rounded-full border border-night/8 bg-white px-4 focus-within:border-night max-sm:w-full sm:w-56">
-          <Search size={16} aria-hidden className="text-night/45" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search classes" aria-label="Search classes" className="w-full min-w-0 bg-transparent text-base outline-none sm:text-sm" />
-        </label>
-      </div>
-      <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {list.map((c) => {
-          const { cls, progress, next, doc } = c
-          const { materials, work, curriculum } = c.fresh
-          const total = materials.length + work.length + curriculum.length
-          const news = [many(materials.length, 'material'), work.length > 0 && `${work.length} ${work.length === 1 ? 'quiz' : 'quizzes'}`, curriculum.length > 0 && 'curriculum'].filter(Boolean)
-          /* the card opens where the new things are */
-          const start = materials.length ? 'materials' : work.length ? 'work' : curriculum.length ? 'curriculum' : 'overview'
-          return (
-            <li key={cls.id} className={`relative flex flex-col rounded-3xl p-5 ${tones[cls.tone]} ${total ? 'ring-2 ring-rotation-2' : ''}`}>
-              {total > 0 && <span aria-hidden className="absolute -top-2.5 -right-2 grid h-8 min-w-8 place-items-center rounded-full bg-rotation-2 px-2 text-sm font-bold text-night tabular-nums shadow-sm">{total}</span>}
-              <p className="text-sm text-night/60">{cls.code}, section {cls.section}</p>
-              <h3 className="mt-2 font-display text-lg leading-snug font-semibold tracking-tight"><button type="button" onClick={() => go(cls.id, start)} className={`text-left after:absolute after:inset-0 after:rounded-3xl ${ring}`}>{cls.subject}</button></h3>
-              <p className="text-sm text-night/65">{cls.name}</p>
-              {total > 0 && <p className="mt-2 self-start rounded-full bg-night px-3 py-1 text-xs font-semibold text-ink">New: {news.join(', ')}</p>}
-              <p className="mt-1 text-sm">{educatorOf(cls).name}</p>
-              <p className="text-xs text-night/55">{cls.academicYear}, semester {cls.semester}</p>
-              <div className="mt-3"><p className="mb-1 flex justify-between text-xs"><span>Learning progress</span><span className="tabular-nums">{progress.percent}%</span></p><Progress value={progress.percent} label={`Progress in ${cls.subject}`} /></div>
-              <dl className="mt-3 space-y-1 text-sm">
-                {[['Attendance', c.attendance == null ? 'Not recorded' : `${c.attendance}%`], ['Next lecture', next ? niceWhen(`${next.date}T${next.start}`) : 'Not scheduled'], ['Curriculum', doc ? 'Published' : 'Not published']].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-night/55">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
-              </dl>
-            </li>
-          )
-        })}
-      </ul>
-      {!list.length && <p className={empty}>{classes.length ? 'No classes match.' : 'You are not enrolled in a class yet. It appears here once your educator adds you and publishes it.'}</p>}
-      {joining && <JoinClass onClose={() => setJoining(false)} />}
     </div>
   )
 }

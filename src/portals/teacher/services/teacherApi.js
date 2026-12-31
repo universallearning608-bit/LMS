@@ -92,6 +92,10 @@ function scoped() {
 export function useData() {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, scoped)
 }
+/* every class in the store, not only the signed-in teacher's: the college admin oversees them all */
+export function useAllData() {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
+}
 /* submits attempts whose time ran out while no screen was open; called when either portal is opened */
 export function settleExpired() {
   for (const c of state.classes) if (c.exams.some((e) => overdue(e).length)) updateClass(c.id, settle, undefined, 'Submitted automatically when time ran out')

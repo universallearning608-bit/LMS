@@ -1,18 +1,18 @@
 /* The Course Gallery and the learner's own courses. Separate from class enrolments under Classes. */
-import { ArrowLeft, Bookmark, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, Play, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Button, Card, Progress, Tabs, ring } from '../../../components/portal/ui'
+import { Button, Card, Progress, Tabs, ring, tones } from '../../../components/portal/ui'
 import { colleges, defaultCollege } from '../../../auth/colleges'
 import Detail from '../../../courses/Detail'
 import Player from '../../../courses/Player'
-import { CATEGORIES, LANGUAGES, LEVELS, accessProblem, canSee, isComplete, lessonsOf, progressOf, uid } from '../../../courses/model'
+import { CATEGORIES, LANGUAGES, LEVELS, accessProblem, canSee, isComplete, length, lessonsOf, minutesOf, progressOf, uid } from '../../../courses/model'
 import { update, useCourses } from '../../../courses/store'
-import { Cover, Meta, priceOf } from '../../../courses/ui'
+import { priceOf } from '../../../courses/ui'
 import { student } from '../data'
 
 const me = { id: student.register, name: student.name, institutionId: defaultCollege, institution: colleges[defaultCollege].name }
 const read = () => Object.fromEntries(new URLSearchParams(window.location.search))
-const select = `h-10 rounded-full border border-night/12 bg-white px-4 text-sm ${ring}`
+const select = `h-11 rounded-full border border-night/8 bg-white px-4 text-sm transition-colors duration-200 hover:border-night/30 ${ring}`
 
 export default function CourseGallery() {
   const { courses, enrolments, threads } = useCourses()
@@ -78,88 +78,201 @@ export default function CourseGallery() {
   return <Browse courses={courses} enrolments={enrolments} mine={mine} view={route.view === 'mine' ? 'mine' : 'explore'} go={go} />
 }
 
+/* soft tint and its strong partner for each category, the same language as the class cards */
+const TINT = { 'Computer Science': 'sky', 'Data and AI': 'lilac', Business: 'mint', Design: 'butter', Engineering: 'mint', 'Personal development': 'butter' }
+const ACCENT = { mint: 'bg-mint', sky: 'bg-rotation-3', butter: 'bg-rotation-1', lilac: 'bg-rotation-4' }
+const RING = { mint: 'stroke-mint', sky: 'stroke-rotation-3', butter: 'stroke-rotation-1', lilac: 'stroke-rotation-4' }
+const toneOf = (content) => TINT[content.category] ?? 'sky'
+const SORTS = [['popular', 'Most enrolled'], ['short', 'Shortest first'], ['title', 'A to Z']]
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const nextLesson = (content, record) => lessonsOf(content).find((x) => !record.progress[x.l.id]?.done)?.l
+const cardBase = 'group relative flex overflow-hidden rounded-2xl border border-night/8 bg-white transition-[translate,box-shadow,border-color] duration-300 ease-out focus-within:border-night/25 hover:-translate-y-1.5 hover:border-night/20 hover:shadow-xl hover:shadow-night/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+
+/* who the course is from leads a catalog card, the way it does on a course marketplace */
+function Provider({ content }) {
+  const { institution, name } = content.instructor
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl font-display text-sm font-bold ${tones[toneOf(content)]}`}>{institution.split(' ').filter((w) => w !== 'of').map((w) => w[0]).slice(0, 2).join('')}</span>
+      <p className="min-w-0"><span className="block truncate text-sm font-semibold">{institution}</span><span className="block truncate text-xs text-night/50">{name}</span></p>
+    </div>
+  )
+}
+
+function CatalogCard({ course, record, learners, go }) {
+  const x = course.live
+  const percent = record ? progressOf(x, record).percent : 0
+  const problem = record ? accessProblem(x, record) : ''
+  return (
+    <article className={`${cardBase} flex-col p-5 sm:p-6`}>
+      <div className="flex items-start justify-between gap-3">
+        <Provider content={x} />
+        <p className="shrink-0 text-xs font-medium text-night/45 max-sm:hidden">{x.category}</p>
+      </div>
+      <h3 className="mt-4 line-clamp-2 font-display text-xl leading-snug font-bold tracking-tight">
+        <button type="button" onClick={() => go({ course: course.id })} className={`text-left after:absolute after:inset-0 after:rounded-2xl ${ring}`}>{x.title}</button>
+      </h3>
+      {x.subtitle && <p className="mt-1.5 line-clamp-2 text-sm text-night/60">{x.subtitle}</p>}
+      {x.skills.length > 0 && (
+        <ul aria-label="Skills" className="mt-3 flex flex-wrap gap-1.5">{x.skills.slice(0, 3).map((k) => <li key={k} className="rounded-md bg-night/5 px-2 py-0.5 text-xs text-night/70">{k}</li>)}</ul>
+      )}
+      <div className="mt-auto pt-4">
+        <div className="border-t border-night/8 pt-4">
+          {record ? (
+            problem ? <p className="text-sm font-medium">{problem}</p> : (
+              <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1"><p className="mb-1.5 text-xs text-night/55">{percent}% complete</p><Progress value={percent} label={`${x.title} progress`} /></div>
+                <Button className="relative" onClick={() => go({ learn: course.id })}>{record.last ? 'Continue' : 'Start'}</Button>
+              </div>
+            )
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-night/55">{x.level} · {length(minutesOf(x))} · {plural(lessonsOf(x).length, 'lesson')}{learners > 0 && ` · ${plural(learners, 'learner')}`}</p>
+              <p className="flex shrink-0 items-center gap-2 font-display text-lg font-bold">{priceOf(x)}<ArrowRight size={16} aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-1 motion-reduce:transition-none" /></p>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
 function Browse({ courses, enrolments, mine, view, go }) {
   const [filters, setFilters] = useState({ search: '', category: '', level: '', language: '', price: '' })
+  const [sort, setSort] = useState('popular')
   const set = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
+  const clear = () => setFilters({ search: '', category: '', level: '', language: '', price: '' })
   const visible = courses.filter((c) => canSee(c, me.institutionId))
   const text = filters.search.trim().toLowerCase()
+  const learnersOf = (id) => enrolments.filter((e) => e.courseId === id && e.status === 'active').length
+  const order = {
+    popular: (a, b) => learnersOf(b.id) - learnersOf(a.id),
+    short: (a, b) => minutesOf(a.live) - minutesOf(b.live),
+    title: (a, b) => a.live.title.localeCompare(b.live.title),
+  }[sort]
   const shown = visible.filter(({ live: x }) => (!filters.category || x.category === filters.category)
     && (!filters.level || x.level === filters.level) && (!filters.language || x.language === filters.language) && (!filters.price || x.settings.price === filters.price)
-    && `${x.title} ${x.subtitle} ${x.instructor.name} ${x.instructor.institution} ${x.category} ${x.subcategory} ${x.skills.join(' ')}`.toLowerCase().includes(text))
+    && `${x.title} ${x.subtitle} ${x.instructor.name} ${x.instructor.institution} ${x.category} ${x.subcategory} ${x.skills.join(' ')}`.toLowerCase().includes(text)).sort(order)
   const own = mine.map((e) => ({ e, c: courses.find((c) => c.id === e.courseId) })).filter((x) => x.c?.live)
-  const saved = own.filter(({ e, c }) => c.listed && !accessProblem(c.live, e)).flatMap(({ e, c }) => lessonsOf(c.live).filter((x) => e.bookmarks.includes(x.l.id)).map((x) => ({ c, l: x.l })))
+  const open = ({ e, c }) => c.listed && !accessProblem(c.live, e)
+  const current = own.filter((x) => open(x) && !isComplete(x.c.live, x.e))
+  const saved = own.filter(open).flatMap(({ e, c }) => lessonsOf(c.live).filter((x) => e.bookmarks.includes(x.l.id)).map((x) => ({ c, l: x.l })))
+  const filtered = Object.values(filters).some(Boolean)
+  const institutions = new Set(visible.map((c) => c.live.instructor.institution)).size
   const dropdown = (key, label, options) => <select aria-label={label} value={filters[key]} onChange={(e) => set(key, e.target.value)} className={select}><option value="">{label}</option>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
 
   return (
-    <div className="space-y-3">
-      <div className="flex">
-        <Tabs label="Courses" value={view} onChange={(v) => go(v === 'mine' ? { view: 'mine' } : {})} options={[['explore', 'Explore'], ['mine', `My learning (${own.length})`]]} />
-      </div>
+    <div className="space-y-6">
+      <header className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-3xl font-bold tracking-tight">Course catalog</h2>
+            <p className="mt-1 max-w-xl text-sm text-night/60">Learn beyond your timetable. Open a course to see its full syllabus before you enrol.</p>
+            <p className="mt-2 text-xs font-medium text-night/50">{plural(visible.length, 'course')} · {plural(institutions, 'institution')} · {visible.filter((c) => c.live.settings.price === 'free').length} free</p>
+          </div>
+          <Tabs label="Courses" value={view} onChange={(v) => go(v === 'mine' ? { view: 'mine' } : {})} options={[['explore', 'Explore'], ['mine', `My learning (${own.length})`]]} />
+        </div>
+      </header>
 
       {view === 'explore' ? (
         <>
-          <section className="relative isolate overflow-hidden rounded-3xl bg-night px-5 py-6 text-ink lg:px-8">
-            <div aria-hidden className="absolute -top-32 -right-10 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(111_240_189/0.3),transparent)]" />
-            <h2 className="font-display text-2xl font-bold tracking-tight">Learn beyond your timetable</h2>
-            <p className="mt-1 text-sm text-ink/65">Courses from instructors across participating institutions.</p>
-            <label className="mt-4 flex h-12 max-w-lg items-center gap-2.5 rounded-full bg-white px-5 text-night">
-              <Search size={17} aria-hidden className="text-night/45" />
-              <input type="search" aria-label="Search courses" placeholder="Search by course, instructor or topic" value={filters.search} onChange={(e) => set('search', e.target.value)} className="w-full min-w-0 bg-transparent text-base outline-none sm:text-sm" />
-            </label>
+          {current.length > 0 && !filtered && (
+            <section aria-label="Continue learning">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h3 className="font-display text-lg font-semibold">Continue learning</h3>
+                <button type="button" onClick={() => go({ view: 'mine' })} className={`text-sm text-night/55 hover:text-night ${ring}`}>View all</button>
+              </div>
+              <div className={`grid gap-4 ${current.length > 1 ? 'md:grid-cols-2' : ''}`}>
+                {current.slice(0, 2).map(({ e, c }) => {
+                  const p = progressOf(c.live, e)
+                  const next = nextLesson(c.live, e)
+                  return (
+                    <article key={c.id} className={`${cardBase} hover:-translate-y-0.5`}>
+                      <div className={`grid w-28 shrink-0 place-items-center max-sm:hidden ${tones[toneOf(c.live)]}`}>
+                        <div aria-hidden className="relative grid size-16 place-items-center rounded-full bg-white">
+                          <svg viewBox="0 0 48 48" fill="none" strokeWidth="4" className="absolute inset-0 size-full -rotate-90">
+                            <circle cx="24" cy="24" r="22" className="stroke-night/8" />
+                            {p.percent > 0 && <circle cx="24" cy="24" r="22" pathLength="100" strokeDasharray={`${p.percent} 100`} strokeLinecap="round" className={RING[toneOf(c.live)]} />}
+                          </svg>
+                          <span className="font-display text-sm font-bold tabular-nums">{p.percent}%</span>
+                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1 p-4">
+                        <h4 className="truncate font-display font-bold">{c.live.title}</h4>
+                        <p className="mt-0.5 truncate text-xs text-night/55">{next ? `Next: ${next.title}` : 'Assessments left to finish'}</p>
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                          <p className="text-xs text-night/55">{p.done} of {p.lessons} lessons</p>
+                          <Button onClick={() => go({ learn: c.id })}><Play size={13} fill="currentColor" aria-hidden className="text-mint" /> {e.last ? 'Resume' : 'Start'}</Button>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          <section aria-label="All courses" className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex h-11 min-w-0 flex-1 basis-64 items-center gap-2.5 rounded-full border border-night/8 bg-white px-4 focus-within:border-night">
+                <Search size={16} aria-hidden className="text-night/45" />
+                <input type="search" aria-label="Search courses" placeholder="Search by course, instructor or skill" value={filters.search} onChange={(e) => set('search', e.target.value)} className="w-full min-w-0 bg-transparent text-base outline-none sm:text-sm" />
+              </label>
+              {dropdown('level', 'Any level', LEVELS.map((x) => [x, x]))}
+              {dropdown('language', 'Any language', LANGUAGES.map((x) => [x, x]))}
+              {dropdown('price', 'Free and paid', [['free', 'Free'], ['paid', 'Paid']])}
+              <select aria-label="Sort courses" value={sort} onChange={(e) => setSort(e.target.value)} className={select}>{SORTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+            </div>
+            <div className="flex">
+              <Tabs label="Category" value={filters.category} onChange={(v) => set('category', v)} options={['', ...Object.keys(CATEGORIES)].map((c) => [c, <>{c || 'All'} <span className="ml-1 text-xs opacity-55 tabular-nums">{c ? visible.filter((v) => v.live.category === c).length : visible.length}</span></>])} />
+            </div>
+            <div className="flex items-baseline justify-between gap-3 pt-2">
+              <h3 className="font-display text-lg font-semibold">{filters.category || 'All courses'}</h3>
+              <p aria-live="polite" className="text-sm text-night/55">{plural(shown.length, 'course')}{filtered && <button type="button" onClick={clear} className={`ml-3 underline ${ring}`}>Clear filters</button>}</p>
+            </div>
+            <div key={filters.category} className="grid gap-4 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none lg:grid-cols-2 starting:translate-y-2 starting:opacity-0">
+              {shown.map((c) => <CatalogCard key={c.id} course={c} record={mine.find((e) => e.courseId === c.id)} learners={learnersOf(c.id)} go={go} />)}
+            </div>
+            {!shown.length && (
+              <div className="rounded-3xl border border-dashed border-night/15 bg-white/60 px-5 py-10 text-center">
+                <p className="text-sm text-night/55">No courses match your search or filters.</p>
+                <Button variant="light" className="mt-3" onClick={clear}>Clear filters</Button>
+              </div>
+            )}
           </section>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {['', ...Object.keys(CATEGORIES)].map((c) => <button key={c} type="button" aria-pressed={filters.category === c} onClick={() => set('category', c)} className={`h-9 shrink-0 rounded-full border border-night/10 bg-white px-4 text-sm aria-pressed:border-night aria-pressed:bg-night aria-pressed:text-ink ${ring}`}>{c || 'All categories'}</button>)}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {dropdown('level', 'Any level', LEVELS.map((x) => [x, x]))}
-            {dropdown('language', 'Any language', LANGUAGES.map((x) => [x, x]))}
-            {dropdown('price', 'Free and paid', [['free', 'Free'], ['paid', 'Paid']])}
-            <p className="ml-auto text-sm text-night/55">{shown.length} course{shown.length === 1 ? '' : 's'}</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((c) => {
-              const x = c.live
-              const enrolled = mine.some((e) => e.courseId === c.id)
-              return (
-                <article key={c.id} className="relative flex flex-col overflow-hidden rounded-3xl border border-night/8 bg-white transition-[translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-20px_rgb(21_22_26/0.45)] motion-reduce:transition-none">
-                  <Cover content={x} />
-                  <div className="flex flex-1 flex-col gap-1.5 p-4">
-                    <h3 className="font-display text-base leading-snug font-bold"><button type="button" onClick={() => go({ course: c.id })} className={`text-left after:absolute after:inset-0 after:rounded-3xl ${ring}`}>{x.title}</button></h3>
-                    <p className="line-clamp-2 text-sm text-night/60">{x.subtitle}</p>
-                    <p className="text-xs font-medium">{x.instructor.name}<span className="block font-normal text-night/50">{x.instructor.institution}</span></p>
-                    <Meta content={x} />
-                    <p className="mt-auto flex justify-between pt-2 text-sm"><span className="font-display font-bold">{priceOf(x)}</span><span className="text-xs text-night/50">{enrolled ? 'Enrolled' : `${enrolments.filter((e) => e.courseId === c.id && e.status === 'active').length} enrolled`}</span></p>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-          {!shown.length && <p className="py-10 text-center text-sm text-night/55">No courses match. Clear the search or a filter.</p>}
         </>
       ) : (
         <>
-          {!own.length && <Card><p className="text-sm text-night/60">You have not enrolled in a course yet. Open Explore to find one.</p></Card>}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none sm:grid-cols-2 lg:grid-cols-3 starting:translate-y-2 starting:opacity-0">
             {own.map(({ e, c }) => {
               const p = progressOf(c.live, e)
               const problem = !c.listed ? 'Not available right now.' : accessProblem(c.live, e)
+              const next = nextLesson(c.live, e)
+              const finished = isComplete(c.live, e)
               return (
-                <article key={c.id} className="flex flex-col overflow-hidden rounded-3xl border border-night/8 bg-white">
-                  <Cover content={c.live} />
-                  <div className="flex flex-1 flex-col gap-2 p-4">
-                    <h3 className="font-display text-base leading-snug font-bold">{c.live.title}</h3>
-                    <p className="text-xs text-night/55">{c.live.instructor.name}</p>
+                <article key={c.id} className={`${cardBase} flex-col`}>
+                  <div className="flex flex-1 flex-col p-5">
+                    <Provider content={c.live} />
+                    <h3 className="mt-4 mb-4 line-clamp-2 font-display text-lg leading-snug font-bold tracking-tight">{c.live.title}</h3>
+                    <p className="mb-1.5 flex justify-between gap-3 text-xs"><span className="text-night/60">{p.done} of {p.lessons} lessons done</span><span className="font-semibold tabular-nums">{p.percent}%</span></p>
                     <Progress value={p.percent} label={`${c.live.title} progress`} />
-                    <p className="text-xs text-night/55">{p.percent}% complete{isComplete(c.live, e) ? ', finished' : ''}</p>
-                    {problem && <p className="text-xs font-medium">{problem}</p>}
-                    <div className="mt-auto flex gap-2 pt-1">
-                      {!problem && <Button onClick={() => go({ learn: c.id })}>{e.last ? 'Resume' : 'Start'}</Button>}
+                    <div className="mt-3 flex min-h-14 flex-col justify-center rounded-xl bg-night/5 px-3 py-2">
+                      <p className="text-[11px] text-night/55">{problem ? 'Access' : finished ? 'Course' : 'Up next'}</p>
+                      <p className="truncate text-sm font-semibold">{problem || (finished ? 'Finished' : next ? next.title : 'Assessments left to finish')}</p>
+                    </div>
+                    <div className="mt-4 flex gap-2">
+                      {!problem && <Button className="flex-1" onClick={() => go({ learn: c.id })}><Play size={13} fill="currentColor" aria-hidden className="text-mint" /> {e.last ? 'Resume' : 'Start'}</Button>}
                       <Button variant="light" onClick={() => go({ course: c.id })}>Details</Button>
                     </div>
                   </div>
                 </article>
               )
             })}
+            <button type="button" onClick={() => go()} className={`group flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-night/20 p-6 text-center transition-colors duration-300 ease-out hover:border-night/40 hover:bg-white ${ring}`}>
+              <span aria-hidden className="grid size-12 place-items-center rounded-full bg-night text-mint transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none"><Search size={18} /></span>
+              <span className="font-display text-base font-bold">Find your next course</span>
+              <span className="text-sm text-night/55">Browse all {plural(visible.length, 'course')} in the catalog</span>
+            </button>
           </div>
           {saved.length > 0 && (
             <Card>

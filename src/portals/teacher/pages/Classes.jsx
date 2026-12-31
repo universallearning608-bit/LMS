@@ -1,10 +1,10 @@
-import { published } from '../../../announcements/model'
-import { Plus, Users } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarClock, ClipboardCheck, Clock, Plus, Users } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Tabs, ring, tones } from '../../../components/portal/ui'
+import { Button, Tabs, ring } from '../../../components/portal/ui'
 import { syncWeekly } from '../components/weeklyTimetable'
-import { Bar, Chip, Empty, Pick, Search, note } from '../components/kit'
-import { classTitle, years } from '../lib/classes'
+import CourseCover from '../../student/components/CourseCover'
+import { Empty, Pick, Search, note } from '../components/kit'
+import { classTitle, roomOf, scheduleText, years } from '../lib/classes'
 import { active, assignmentStatus, examStatus, toMark } from '../lib/grades'
 import { useData } from '../services/teacherApi'
 import { educators, faculty, tenant } from '../services/tenant'
@@ -49,6 +49,8 @@ export function classFields(classes, editingId) {
   ]
 }
 
+const ART = ['tree', 'database', 'chip', 'globe', 'solids', 'browser', 'speech'] // keys of CourseCover colours
+
 export default function Classes() {
   const { classes } = useData()
   const query = new URLSearchParams(window.location.search)
@@ -68,47 +70,90 @@ export default function Classes() {
 
   const create = () => { window.location.href = '/teacher/create-class' }
 
+  const current = classes.filter((c) => c.status !== 'archived' && (!term || c.academicYear === term))
+  const waiting = (c) => toMark(c).reduce((n, m) => n + m.count, 0)
+  const comingUp = (c) => c.exams.filter((e) => ['Scheduled', 'Ongoing'].includes(examStatus(e))).length
+  const sum = (of) => current.reduce((n, c) => n + of(c), 0)
+
   return (
-    <>
-      <h2 className="mb-3 font-display text-lg font-semibold">My classes, academic year {term || 'all years'}</h2>
-      <Bar>
-        <div className="mr-auto"><Tabs label="Which classes" value={tab} onChange={(t) => { setTab(t); setStatus('') }} options={[['open', 'Current'], ['archived', 'Archived']]} /></div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight">Teaching load</h2>
+          <p className="text-sm text-night/55">Academic year {term || 'all years'}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs label="Which classes" value={tab} onChange={(t) => { setTab(t); setStatus('') }} options={[['open', 'Current'], ['archived', 'Archived']]} />
+          <Button className="h-11 !rounded-lg" onClick={create}><Plus size={16} aria-hidden /> Create class</Button>
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-night/8 bg-night/8 shadow-sm shadow-night/5 lg:grid-cols-4">
+        {[['Current classes', current.length, BookOpen], ['Student enrolments', sum(students), Users], ['Submissions to mark', sum(waiting), ClipboardCheck], ['Upcoming assessments', sum(comingUp), CalendarClock]].map(([name, value, Icon]) => (
+          <div key={name} className="flex items-center justify-between gap-3 bg-white px-5 py-4">
+            <div className="flex flex-col-reverse"><dt className="text-xs font-medium text-night/55">{name}</dt><dd className="font-display text-3xl leading-tight font-bold tabular-nums">{value}</dd></div>
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-night text-mint max-sm:hidden"><Icon size={17} /></span>
+          </div>
+        ))}
+      </dl>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-night/8 bg-white p-2 shadow-sm shadow-night/5 [&>input]:!max-w-none [&>input]:min-w-48 [&>input]:flex-1 [&>input]:!rounded-lg [&>select]:!rounded-lg">
         <Search value={search} onChange={setSearch} label="Search classes" />
         <Pick label="Academic year" value={term} onChange={setTerm} options={[...terms.map((t) => [t, t]), ['', 'All years']]} />
         {tab === 'open' && <Pick label="Status" value={status} onChange={setStatus} options={[['', 'All statuses'], ['draft', 'Draft'], ['published', 'Published']]} />}
         <Pick label="Sort by" value={sort} onChange={setSort} options={[['name', 'Sort: name'], ['students', 'Sort: most students'], ['pending', 'Sort: most to mark']]} />
-        <Button onClick={create}><Plus size={16} aria-hidden /> Create class</Button>
-      </Bar>
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      </div>
+
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((c) => {
           const pending = c.assignments.filter((a) => ['Active', 'Overdue'].includes(assignmentStatus(c, a))).length
-          const coming = c.exams.filter((e) => ['Scheduled', 'Ongoing'].includes(examStatus(e))).length
-          const post = published(c).sort((a, b) => b.at.localeCompare(a.at))[0]
+          const marking = waiting(c)
           return (
-            <li key={c.id} className={`flex flex-col rounded-3xl p-5 ${tones[c.tone]}`}>
-              <a href={`/teacher/class?id=${c.id}`} className={`block ${ring}`}>
-                <span className="flex items-center justify-between gap-2"><span className="text-sm text-night/60">{c.code}</span><Chip>{c.status[0].toUpperCase() + c.status.slice(1)}</Chip></span>
-                <span className="mt-3 block font-display text-xl font-semibold tracking-tight">{c.subject}</span>
-                <span className="block text-sm text-night/65">{c.name}</span>
+            <li key={c.id} className="group flex flex-col overflow-hidden rounded-2xl border border-night/8 bg-white shadow-sm shadow-night/5 transition-[translate,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-night/12 motion-reduce:transform-none">
+              <a href={`/teacher/class?id=${c.id}`} className={`relative block h-36 overflow-hidden ${ring}`}>
+                <CourseCover name={ART[classes.indexOf(c) % ART.length]} className="absolute inset-0 !justify-items-end !rounded-none pr-3 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none [&>svg]:!w-32 [&>svg]:opacity-30" />
+                <span className="relative flex h-full flex-col justify-between p-4 text-white">
+                  <span className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                    <span className="rounded-md bg-white/20 px-2 py-1 tracking-wider">{c.code}</span>
+                    <span className="flex items-center gap-1.5 rounded-md bg-white px-2 py-1 text-night"><span aria-hidden className={`size-1.5 rounded-full ${c.status === 'published' ? 'bg-mint-deep' : 'bg-rotation-1'}`} />{c.status[0].toUpperCase() + c.status.slice(1)}</span>
+                  </span>
+                  <span>
+                    <span className="line-clamp-2 font-display text-lg leading-snug font-bold tracking-tight">{c.subject}</span>
+                    <span className="block truncate text-xs text-white/80">{c.programme} · Semester {c.semester} · Section {c.section}</span>
+                  </span>
+                </span>
               </a>
-              <dl className="mt-4 flex-1 space-y-1.5 text-sm">
-                <div><dt className="sr-only">Department and programme</dt><dd>{c.department}, {c.programme}</dd></div>
-                <div><dt className="sr-only">Year, semester and section</dt><dd>{c.academicYear}, semester {c.semester}, section {c.section}</dd></div>
-                <div className="flex items-center gap-1.5"><Users size={15} aria-hidden /><dd>{students(c)} enrolled of {c.capacity}</dd></div>
-                <div><dt className="inline text-night/55">Pending assignments: </dt><dd className="inline">{pending}, {toMark(c).reduce((n, m) => n + m.count, 0)} to mark</dd></div>
-                <div><dt className="inline text-night/55">Upcoming assessments: </dt><dd className="inline">{coming}</dd></div>
-                <div className="truncate"><dt className="inline text-night/55">Latest announcement: </dt><dd className="inline">{post?.title ?? 'none'}</dd></div>
-              </dl>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a href={`/teacher/class?id=${c.id}`} className={`rounded-full bg-night px-4 py-2 text-sm font-medium text-ink ${ring}`}>Open class</a>
-                <a href={`/teacher/students?class=${c.id}`} className={`rounded-full bg-white px-4 py-2 text-sm font-medium ${ring}`}>Students</a>
+
+              <div className="space-y-3 px-4 pt-4 pb-3">
+                <p className="flex items-center gap-3">
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-night/5 text-night/70"><Clock size={16} /></span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{scheduleText(c) || 'No timetable yet'}</span>
+                    <span className="block truncate text-xs text-night/55">{roomOf(c) || 'Room not set'}</span>
+                  </span>
+                </p>
+                <div>
+                  <p className="flex justify-between text-xs text-night/55"><span>Enrolment</span><span className="tabular-nums"><strong className="font-semibold text-night">{students(c)}</strong> of {c.capacity}</span></p>
+                  <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-night/8"><span className="block h-full rounded-full bg-night" style={{ width: `${Math.min(100, (students(c) / (c.capacity || 1)) * 100)}%` }} /></span>
+                </div>
+                <p className="flex min-h-6 flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                  {marking > 0 && <span className="rounded-md bg-[color-mix(in_srgb,var(--color-rotation-1)_35%,white)] px-2 py-1">{marking} to mark</span>}
+                  {pending > 0 && <span className="rounded-md bg-night/6 px-2 py-1">{pending} open {pending === 1 ? 'task' : 'tasks'}</span>}
+                  {comingUp(c) > 0 && <span className="rounded-md bg-night/6 px-2 py-1">{comingUp(c)} {comingUp(c) === 1 ? 'assessment' : 'assessments'}</span>}
+                  {!marking && !pending && !comingUp(c) && <span className="font-medium text-night/45">Nothing pending</span>}
+                </p>
+              </div>
+
+              <div className="mt-auto flex items-center justify-between gap-2 border-t border-night/8 px-4 py-3">
+                <a href={`/teacher/students?class=${c.id}`} className={`flex items-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-night/60 hover:text-night ${ring}`}><Users size={15} aria-hidden /> Students</a>
+                <a href={`/teacher/class?id=${c.id}`} className={`flex h-9 items-center gap-1.5 rounded-lg bg-night px-4 text-sm font-semibold text-ink ${ring}`}>Open class <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" /></a>
               </div>
             </li>
           )
         })}
       </ul>
       {!shown.length && <Empty>{classes.length ? 'No classes match.' : 'You have no classes yet. Create one to begin.'}</Empty>}
-      <p className={`mt-4 ${note}`}>These are the classes you created at {tenant.name}. Edit, archive or duplicate them in <a className="underline" href="/teacher/class-management">Class management</a>.</p>
-    </>
+      <p className={note}>These are the classes you created at {tenant.name}. Edit, archive or duplicate them in <a className="underline" href="/teacher/class-management">Class management</a>.</p>
+    </div>
   )
 }

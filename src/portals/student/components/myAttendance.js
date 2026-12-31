@@ -4,7 +4,7 @@ import { useData } from '../../teacher/services/teacherApi'
 import { courses, student } from '../data'
 
 const GOAL = 75
-const ART = ['dsa', 'dbms', 'os', 'cn', 'dm']
+const ART = ['tree', 'database', 'chip', 'globe', 'solids'] // keys of CourseCover colours
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 const dayOf = (date) => new Date(`${date}T12:00`).toLocaleDateString('en-GB', { weekday: 'short' })
 const clock = (t) => `${((Number(t.slice(0, 2)) + 11) % 12) + 1}:${t.slice(3)} ${t < '12' ? 'AM' : 'PM'}`

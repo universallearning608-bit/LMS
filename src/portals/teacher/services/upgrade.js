@@ -3,6 +3,7 @@
 import { educators, faculty, tenant } from './tenant'
 import { addContentBank } from '../../../contentbank/sample'
 import { moreSample } from './seed'
+import { demoClasses } from './demoClasses'
 import { years } from '../lib/classes'
 import { addAnnouncements } from '../../../announcements/sample'
 import { addChats } from '../../../messaging/sample'
@@ -80,6 +81,8 @@ export function upgrade(data) {
   /* the Content Bank; questions already in the bank become this teacher's, private */
   if (!data.cbank) { addContentBank(data, { faculty, tenant, educators }); data.cbank = 1 }
   if (!data.grading) { addGrading(data); data.grading = 1 }
+  /* five dummy classes for trying out the student's Classes page */
+  if (data.demo5 !== 2) { data.classes = [...data.classes.filter((c) => !c.id.startsWith('demo-')), ...demoClasses()]; data.demo5 = 2 }
   return data
 }
 

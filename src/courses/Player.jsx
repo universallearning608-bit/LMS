@@ -35,9 +35,9 @@ export default function Player({ content, record, change, announcements = [], th
     const Icon = x.l ? ICONS[x.l.type] ?? PlayCircle : ClipboardCheck
     return (
       <li key={x.key}>
-        <button type="button" aria-current={at === x.key ? 'step' : undefined} onClick={() => go(x.key)} className={`flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left text-sm hover:bg-night/5 aria-[current=step]:bg-night aria-[current=step]:text-ink ${ring}`}>
+        <button type="button" aria-current={at === x.key ? 'step' : undefined} onClick={() => go(x.key)} className={`flex w-full items-center gap-2.5 relative rounded-lg px-3 py-2.5 text-left text-sm transition-colors duration-200 ease-out before:absolute before:inset-y-2 before:left-0 before:w-0.75 before:rounded-full before:bg-night before:opacity-0 hover:bg-night/4 aria-[current=step]:bg-mint/20 aria-[current=step]:font-semibold aria-[current=step]:before:opacity-100 ${ring}`}>
           {done ? <CircleCheck size={16} className="shrink-0 text-mint-deep" aria-label="Done" /> : <Icon size={16} className="shrink-0 opacity-55" aria-hidden />}
-          <span className="min-w-0 flex-1"><span className="block truncate">{x.l?.title || x.a.title}</span><span className="block text-xs opacity-55">{x.l ? `${x.l.duration} min` : 'Assessment'}</span></span>
+          <span className="min-w-0 flex-1"><span className="block truncate">{x.l?.title || x.a.title}</span><span className="block text-xs font-normal opacity-55">{x.l ? `${x.l.duration} min` : 'Assessment'}</span></span>
           {record.bookmarks.includes(x.key) && <Bookmark size={13} fill="currentColor" aria-label="Saved" />}
         </button>
       </li>
@@ -48,25 +48,27 @@ export default function Player({ content, record, change, announcements = [], th
 
   return (
     <div className="space-y-3">
-      <section aria-label="Course progress" className="rounded-3xl bg-night px-5 py-4 text-ink">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section aria-label="Course progress" className="relative overflow-hidden rounded-2xl border border-night/8 bg-white px-5 py-4 shadow-sm shadow-night/5 sm:px-6">
+        <button type="button" onClick={back} className={`mb-2 inline-flex items-center gap-1 text-xs font-medium text-night/55 transition-colors hover:text-night ${ring}`}><ArrowLeft size={13} aria-hidden /> Back to course</button>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <button type="button" onClick={back} className={`mb-1 inline-flex items-center gap-1 text-xs text-ink/65 hover:text-ink ${ring}`}><ArrowLeft size={13} aria-hidden /> Back</button>
-            <h2 className="font-display text-xl font-semibold tracking-tight">{content.title}</h2>
-            <p className="text-xs text-ink/60">{progress.done} of {progress.lessons} lessons, {progress.cleared} of {content.assessments.length} assessments passed</p>
+            <h2 className="font-display text-2xl font-bold tracking-tight">{content.title}</h2>
+            <p className="mt-0.5 text-sm text-night/55">{progress.done} of {progress.lessons} lessons · {progress.cleared} of {content.assessments.length} assessments passed</p>
           </div>
-          <p className="font-display text-3xl font-bold tabular-nums">{progress.percent}%</p>
+          <div className="w-full sm:w-64">
+            <p className="mb-1.5 flex justify-between text-xs"><span className="text-night/55">Course progress</span><span className="font-semibold tabular-nums">{progress.percent}%</span></p>
+            <Progress value={progress.percent} label="Course progress" bar="bg-mint-deep" />
+          </div>
         </div>
-        <div className="mt-3"><Progress value={progress.percent} label="Course progress" bar="bg-mint" track="bg-white/12" /></div>
       </section>
 
       <Button variant="light" className="w-full lg:!hidden" onClick={() => setShowList(!showList)}><List size={15} aria-hidden /> {showList ? 'Hide curriculum' : 'Curriculum'}</Button>
 
       <div className="grid items-start gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <Card className={`!p-3 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100svh-7rem)] lg:overflow-y-auto ${showList ? '' : 'hidden'}`}>
-          <nav aria-label="Curriculum" className="space-y-3">
-            {groups.map(([id, title, rows]) => <div key={id}><p className="px-2.5 pb-1 text-xs font-semibold text-night/50">{title}</p><ul>{rows.map(item)}</ul></div>)}
-            {content.settings.certificate && <button type="button" aria-current={at === 'certificate' ? 'step' : undefined} onClick={() => go('certificate')} className={`flex w-full items-center gap-2.5 rounded-2xl border border-night/10 px-2.5 py-2.5 text-left text-sm font-semibold aria-[current=step]:bg-night aria-[current=step]:text-ink ${ring}`}><Award size={17} aria-hidden /> Certificate</button>}
+        <Card className={`!rounded-2xl !p-2 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100svh-7rem)] lg:overflow-y-auto ${showList ? '' : 'hidden'}`}>
+          <nav aria-label="Curriculum" className="divide-y divide-night/8">
+            {groups.map(([id, title, rows]) => <div key={id} className="py-2 first:pt-1"><p className="px-3 py-1.5 text-xs font-bold text-night">{title}</p><ul className="space-y-0.5">{rows.map(item)}</ul></div>)}
+            {content.settings.certificate && <button type="button" aria-current={at === 'certificate' ? 'step' : undefined} onClick={() => go('certificate')} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-sm font-semibold transition-colors duration-200 hover:bg-night/4 aria-[current=step]:bg-mint/20 ${ring}`}><Award size={17} aria-hidden /> Certificate</button>}
           </nav>
         </Card>
 

@@ -79,17 +79,22 @@ function Video({ item, value, onSave, files }) {
   const current = [...item.chapters].reverse().find((c) => c.at <= at)
   return (
     <div className="space-y-4">
-      <div className="aspect-video overflow-hidden rounded-3xl bg-night text-ink">
+      <div className="aspect-video overflow-hidden rounded-2xl bg-night text-ink shadow-lg shadow-night/10">
         {yt ? <iframe title={item.title} className="size-full" allow="fullscreen; encrypted-media" src={`https://www.youtube-nocookie.com/embed/${yt}${jump == null ? '' : `?start=${jump}&autoplay=1`}`} />
           : src ? <video ref={player} src={src} controls className="size-full" onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} onEnded={() => onSave({ done: true })} />
             : demo ? (
-              <div className="flex size-full flex-col justify-between p-5">
-                <p className="text-xs text-ink/50">Sample lecture: playback is simulated, at five times speed.</p>
-                <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play'} className="mx-auto grid size-16 place-items-center rounded-full bg-mint text-night">{playing && at < length ? <Pause size={24} /> : <Play size={24} fill="currentColor" />}</button>
-                <div>
-                  <p className="mb-2 text-sm">{current?.title}</p>
-                  <input type="range" min={0} max={length} value={at} onChange={(e) => setAt(+e.target.value)} aria-label="Position" className="w-full accent-mint" />
-                  <p className="text-xs text-ink/60 tabular-nums">{clock(at)} / {clock(length)}</p>
+              <div className="flex size-full flex-col">
+                <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play'} className="group relative m-2 mb-0 flex min-h-0 flex-1 flex-col items-start justify-center overflow-hidden rounded-xl bg-white px-6 text-left text-night focus-visible:outline-2 focus-visible:outline-mint sm:px-12">
+                  <span className="h-1 w-10 rounded-full bg-mint-deep" />
+                  <span className="mt-3 line-clamp-2 max-w-md font-display text-xl font-bold tracking-tight sm:text-3xl">{current?.title ?? item.title}</span>
+                  <span className="mt-1 text-sm text-night/55">{item.title}</span>
+                  <span className="absolute top-3 right-4 text-[11px] text-night/40">Sample lecture, simulated at 5× speed</span>
+                  <span aria-hidden className={`absolute right-5 bottom-5 grid size-14 place-items-center rounded-full bg-night text-ink transition-[scale,opacity] duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none ${playing && at < length ? 'opacity-0 group-hover:opacity-100' : ''}`}>{playing && at < length ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</span>
+                </button>
+                <div className="flex items-center gap-3 px-4 py-2.5">
+                  <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play'} className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-mint">{playing && at < length ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}</button>
+                  <input type="range" min={0} max={length} value={at} onChange={(e) => setAt(+e.target.value)} aria-label="Position" className="h-1 min-w-0 flex-1 cursor-pointer accent-mint" />
+                  <p className="shrink-0 text-xs text-ink/70 tabular-nums">{clock(at)} / {clock(length)}</p>
                 </div>
               </div>
             ) : item.url ? <p className="grid size-full place-items-center p-6 text-center text-sm"><a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 underline">Open the video <ExternalLink size={15} aria-hidden /></a></p>
