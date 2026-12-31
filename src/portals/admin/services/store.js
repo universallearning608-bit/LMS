@@ -13,7 +13,7 @@ const KEY = 'learnivora-admin-v1'
 let state = null
 const listeners = new Set()
 const load = () => {
-  try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.version === 1) return saved } catch { /* start from the sample */ }
+  try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.version === 1) return { ...saved, viewAs: 'admin' } } catch { /* start from the sample */ }
   return seedAdmin()
 }
 const get = () => (state ??= load())

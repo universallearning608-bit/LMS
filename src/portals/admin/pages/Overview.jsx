@@ -20,9 +20,9 @@ export default function Overview() {
     ['Newly added educators', educators.filter((e) => e.joined >= recent || e.status === 'invited').length, '/admin/educators'],
     ['Classes without enrolled students', open.filter((c) => !c.enrolled).length, '/admin/classes?flag=empty'],
     ['Classes without published curriculum', open.filter((c) => c.curriculumStatus !== 'Published').length, '/admin/curriculum?status=incomplete'],
-    ['Classes with attendance not submitted', classes.filter((c) => c.missingAttendance.length).length, '/admin/attendance?tab=missing'],
+    ['Classes with attendance not submitted', classes.filter((c) => c.missingAttendance.length).length, '/admin/attendance'],
     ['Upcoming examinations', upcoming.length, '/admin/assessments'],
-    ['Submissions waiting for evaluation', waiting, '/admin/assessments?tab=pending'],
+    ['Submissions waiting for evaluation', waiting, '/admin/assessments?tab=Completed'],
   ]
   const next = [...upcoming].sort((a, b) => a.start.localeCompare(b.start))[0]
   const activity = useActivity().slice(0, 8)

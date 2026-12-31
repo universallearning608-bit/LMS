@@ -95,7 +95,7 @@ export function Notifications() {
     ...classes.filter((c) => !c.educator && c.status !== 'archived').map((c) => [`edu-${c.id}`, 'Class without an educator', c.title, `/admin/classes?id=${c.id}`]),
     ...open.filter((c) => c.curriculumStatus !== 'Published').map((c) => [`cur-${c.id}`, 'Curriculum not published', c.title, `/admin/curriculum?id=${c.id}`]),
     ...educators.filter((e) => e.status === 'invited').map((e) => [`inv-${e.id}`, 'Invitation not yet accepted', e.name, `/admin/educators?id=${e.id}`]),
-    ...toEvaluate.map((x) => [`ev-${x.cls.id}`, 'Evaluations pending', `${x.cls.title}: ${x.count}`, '/admin/assessments?tab=pending']),
+    ...toEvaluate.map((x) => [`ev-${x.cls.id}`, 'Evaluations pending', `${x.cls.title}: ${x.count}`, '/admin/assessments?tab=Completed']),
     ...duplicates.map(([a]) => [`dup-${a.key}`, 'Possible duplicate student', a.name, '/admin/students']),
   ]
   const rows = items.filter(([key]) => tab === 'all' || !read[key])

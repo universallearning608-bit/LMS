@@ -155,7 +155,7 @@ export function Roles() {
           </li>
         ))}</ul>
       </Card>
-      <Intro>{locked ? 'These settings are fixed.' : 'Changes apply at once. Use “Preview as” in the top bar to see the portal as this role.'}</Intro>
+      <Intro>{locked ? 'These settings are fixed.' : 'Changes apply at once.'}</Intro>
     </>
   )
 }

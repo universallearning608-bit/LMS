@@ -2,11 +2,11 @@ import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, Drawer, Tabs } from '../../../components/portal/ui'
 import CurriculumView from '../../../curriculum/View'
-import { Chip, Empty, field, link, Pick, Search, Stats } from '../../teacher/components/kit'
+import { Empty, link, Pick, Search, Stats } from '../../teacher/components/kit'
 import { average, niceDate, niceWhen, today, total } from '../../teacher/lib/grades'
 import { DataTable, Exports, Intro, Meter, options, Panel, Person, pct, query, Spacer, Status, Toolbar, unique } from '../components/kit'
 import { Columns, Donut, Trend } from '../components/lazyCharts'
-import { act, attendanceTrend, clashIds, completion, groupAverage, presentShare, sessionsOf, useAdmin, useCan, useInstitution } from '../services/store'
+import { attendanceTrend, clashIds, completion, groupAverage, sessionsOf, useAdmin, useInstitution } from '../services/store'
 
 const departments = (classes) => unique(classes.map((c) => c.department))
 const DeptPick = ({ classes, value, onChange }) => <Pick label="Department" value={value} onChange={onChange} options={options(departments(classes), 'All departments')} />
@@ -59,20 +59,16 @@ export function Timetable() {
 
 export function Attendance() {
   const s = useAdmin()
-  const can = useCan('operations')
   const { classes, students } = useInstitution()
-  const [tab, setTab] = useState(query().get('tab') ?? 'overview')
+  const asked = query().get('tab')
+  const [tab, setTab] = useState(['classes', 'students', 'low'].includes(asked) ? asked : 'overview')
   const [dept, setDept] = useState('')
-  const [from, setFrom] = useState(shift(today(), -30))
-  const [to, setTo] = useState(today())
   const [find, setFind] = useState('')
   const scope = classes.filter((c) => c.status === 'published' && (!dept || c.department === dept))
   const people = students.filter((x) => x.current.length && (!dept || x.department === dept))
   const threshold = s.settings.attendanceThreshold
   const low = people.filter((x) => x.attendancePct != null && x.attendancePct < threshold)
   const missing = scope.flatMap((c) => c.missingAttendance.map((x) => ({ ...x, id: c.id + x.id, cls: c })))
-  const dated = sessionsOf(scope).filter((x) => x.date >= from && x.date <= to && Object.keys(x.marks).length).map((x) => ({ ...x, id: x.cls.id + x.id, share: presentShare(x) })).sort((a, b) => b.date.localeCompare(a.date))
-  const byEducator = [...Map.groupBy(scope, who)].map(([name, list]) => ({ name, classes: list.length, missing: list.reduce((n, c) => n + c.missingAttendance.length, 0), submitted: list.reduce((n, c) => n + c.sessions.filter((x) => Object.keys(x.marks).length).length, 0) }))
   const studentRows = (list) => list.filter((x) => `${x.name} ${x.register}`.toLowerCase().includes(find.trim().toLowerCase()))
   const studentColumns = [['Student', (x) => <Person name={x.name} sub={x.register} />, (x) => x.name], ['Department', (x) => x.department, (x) => x.department], ['Classes', (x) => x.current.length], ['Attendance', (x) => <Meter value={x.attendancePct} tone={x.attendancePct < threshold ? 'bg-rotation-2' : 'bg-night'} />, (x) => x.attendancePct]]
   const sets = {
@@ -80,18 +76,14 @@ export function Attendance() {
     classes: [['Class', 'Educator', 'Attendance %'], scope.map((c) => [c.title, who(c), c.attendancePct ?? ''])],
     students: [['Student', 'ID', 'Attendance %'], studentRows(people).map((x) => [x.name, x.register, x.attendancePct ?? ''])],
     low: [['Student', 'ID', 'Attendance %'], studentRows(low).map((x) => [x.name, x.register, x.attendancePct])],
-    educators: [['Educator', 'Classes', 'Submitted', 'Missing'], byEducator.map((e) => [e.name, e.classes, e.submitted, e.missing])],
-    missing: [['Date', 'Time', 'Class', 'Educator'], missing.map((x) => [x.date, x.start, x.cls.title, who(x.cls)])],
-    dates: [['Date', 'Class', 'Educator', 'Present %'], dated.map((x) => [x.date, x.cls.title, who(x.cls), x.share])],
   }
   return (
     <>
       <Stats items={[['Overall attendance', pct(average(people.map((x) => x.attendancePct)))], [`Below ${threshold}%`, low.length], ['Sessions not submitted', missing.length], ['Classes monitored', scope.length]]} />
-      <Tabs label="Attendance view" value={tab} onChange={setTab} options={[['overview', 'Overview'], ['classes', 'Classes'], ['students', 'Students'], ['low', 'Below threshold'], ['educators', 'Educator submission'], ['missing', 'Missing records'], ['dates', 'Date-wise']]} />
+      <Tabs label="Attendance view" value={tab} onChange={setTab} options={[['overview', 'Overview'], ['classes', 'Classes'], ['students', 'Students'], ['low', 'Below threshold']]} />
       <Toolbar>
         <DeptPick classes={classes} value={dept} onChange={setDept} />
         {(tab === 'students' || tab === 'low') && <Search value={find} onChange={setFind} label="Search student" />}
-        {tab === 'dates' && <><label className="text-sm">From <input type="date" className={`${field} !mt-0 !w-auto`} value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label><label className="text-sm">To <input type="date" className={`${field} !mt-0 !w-auto`} value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label></>}
         <Spacer /><Exports name={`attendance ${tab}`} head={sets[tab][0]} rows={sets[tab][1]} />
       </Toolbar>
       {tab === 'overview' && <div className="grid gap-4 lg:grid-cols-2">
@@ -101,11 +93,6 @@ export function Attendance() {
       {tab === 'classes' && <DataTable rows={scope} columns={[['Class', (c) => <ClassLink c={c} />, (c) => c.title], ['Educator', who, who], ['Students', (c) => c.enrolled], ['Attendance', (c) => <Meter value={c.attendancePct} />, (c) => c.attendancePct]]} />}
       {tab === 'students' && <DataTable rows={studentRows(people)} keyOf={(x) => x.key} columns={studentColumns} />}
       {tab === 'low' && <DataTable rows={studentRows(low)} keyOf={(x) => x.key} empty={`No student is below ${threshold}%.`} columns={studentColumns} />}
-      {tab === 'educators' && <DataTable rows={byEducator} keyOf={(x) => x.name} columns={[['Educator', (e) => e.name, (e) => e.name], ['Classes', (e) => e.classes], ['Sessions submitted', (e) => e.submitted], ['Not submitted', (e) => e.missing, (e) => e.missing], ['Status', (e) => (e.missing ? <Chip tone="warn">Pending</Chip> : <Chip tone="good">Up to date</Chip>)]]} />}
-      {tab === 'missing' && <>
-        <DataTable rows={missing} empty="Every past session has attendance." columns={[['Date', (x) => niceDate(x.date), (x) => x.date], ['Time', (x) => x.start], ['Class', (x) => <ClassLink c={x.cls} />], ['Educator', (x) => who(x.cls), (x) => who(x.cls)], ['Actions', (x) => <Button variant="light" disabled={!can || !x.cls.educator} onClick={() => act('Sent attendance reminder', `${who(x.cls)}: ${x.cls.subject}`, 'Notification', (d) => { d.notifications.unshift({ id: `n${Date.now()}`, at: new Date().toISOString(), title: 'Attendance reminder', to: who(x.cls), about: `${x.cls.title}, ${niceDate(x.date)}`, read: true }) }, 'Reminder recorded. Nothing is actually sent.')}>Remind</Button>]]} />
-      </>}
-      {tab === 'dates' && <DataTable rows={dated} empty="No attendance between these dates." columns={[['Date', (x) => niceDate(x.date), (x) => x.date], ['Class', (x) => <ClassLink c={x.cls} />], ['Educator', (x) => who(x.cls)], ['Present', (x) => <Meter value={x.share} />, (x) => x.share]]} />}
       <Intro>Attendance is marked by educators; this page only monitors it.</Intro>
     </>
   )
@@ -113,30 +100,29 @@ export function Attendance() {
 
 export function Assessments() {
   const { classes, exams, toEvaluate } = useInstitution()
-  const [tab, setTab] = useState(query().get('tab') ?? 'Upcoming')
+  const asked = query().get('tab')
+  const [tab, setTab] = useState(['Ongoing', 'Completed', 'schedule'].includes(asked) ? asked : 'Upcoming')
   const [dept, setDept] = useState('')
   const scope = exams.filter((e) => !dept || e.cls.department === dept)
-  const list = tab === 'results' ? scope.filter((e) => e.status === 'Completed') : scope.filter((e) => e.status === tab)
+  const list = scope.filter((e) => e.status === tab)
   const sorted = [...list].sort((a, b) => (tab === 'Upcoming' ? a.start.localeCompare(b.start) : b.start.localeCompare(a.start)))
   const done = scope.filter((e) => e.status === 'Completed' && e.of)
   const waiting = toEvaluate.filter((x) => !dept || x.cls.department === dept)
   const base = [['Assessment', (e) => <span><b className="font-medium">{e.title}</b><span className="block text-xs text-night/50">{e.cls.title}</span></span>, (e) => e.title], ['Department', (e) => e.cls.department, (e) => e.cls.department], ['Date', (e) => <span className="whitespace-nowrap">{niceWhen(e.start)}</span>, (e) => e.start], ['Educator', (e) => who(e.cls)]]
   const extra = tab === 'Upcoming' ? [['Students', (e) => e.of]]
-    : tab === 'results' ? [['Results', (e) => <Chip tone={e.results ? 'good' : 'warn'}>{e.results ? 'Published' : 'Not published'}</Chip>, (e) => Number(e.results)]]
-      : [['Participation', (e) => `${e.sat} of ${e.of}`], ['To evaluate', (e) => e.pending, (e) => e.pending], ['Class average', (e) => <Meter value={e.average} tone="bg-rotation-3" />, (e) => e.average]]
+    : [['Participation', (e) => `${e.sat} of ${e.of}`], ['To evaluate', (e) => e.pending, (e) => e.pending], ['Class average', (e) => <Meter value={e.average} tone="bg-rotation-3" />, (e) => e.average]]
   return (
     <>
       <Stats items={[['Upcoming', scope.filter((e) => e.status === 'Upcoming').length], ['Ongoing', scope.filter((e) => e.status === 'Ongoing').length], ['Participation', pct(average(done.map((e) => Math.round((e.sat / e.of) * 100))))], ['Awaiting evaluation', waiting.reduce((n, x) => n + x.count, 0)]]} />
-      <Tabs label="Assessment view" value={tab} onChange={setTab} options={[['Upcoming', 'Upcoming'], ['Ongoing', 'Ongoing'], ['Completed', 'Completed'], ['schedule', 'By department'], ['pending', 'Pending evaluations'], ['results', 'Results status']]} />
+      <Tabs label="Assessment view" value={tab} onChange={setTab} options={[['Upcoming', 'Upcoming'], ['Ongoing', 'Ongoing'], ['Completed', 'Completed'], ['schedule', 'By department']]} />
       <Toolbar><DeptPick classes={classes} value={dept} onChange={setDept} /><Spacer />
         <Exports name="assessments" head={['Assessment', 'Class', 'Department', 'Start', 'Status', 'Sat', 'Students', 'Results published']} rows={scope.map((e) => [e.title, e.cls.title, e.cls.department, e.start, e.status, e.sat, e.of, e.results ? 'Yes' : 'No'])} />
       </Toolbar>
-      {tab === 'pending' ? <DataTable rows={waiting} keyOf={(x) => x.cls.id} empty="Nothing is waiting for evaluation." columns={[['Class', (x) => <ClassLink c={x.cls} />], ['Educator', (x) => who(x.cls), (x) => who(x.cls)], ['Submissions waiting', (x) => x.count, (x) => x.count]]} />
-        : tab === 'schedule' ? <div className="grid gap-4 md:grid-cols-2">{departments(scope.map((e) => e.cls)).map((d) => {
+      {tab === 'schedule' ? <div className="grid gap-4 md:grid-cols-2">{departments(scope.map((e) => e.cls)).map((d) => {
           const next = scope.filter((e) => e.cls.department === d && e.status !== 'Completed').sort((a, b) => a.start.localeCompare(b.start))
           return <Panel key={d} title={d}>{next.length ? <ul className="divide-y divide-night/8 text-sm">{next.map((e) => <li key={e.id} className="flex justify-between gap-3 py-2"><span>{e.title}</span><span className="shrink-0 text-night/50">{niceWhen(e.start)}</span></li>)}</ul> : <p className="text-sm text-night/55">Nothing scheduled.</p>}</Panel>
         })}</div>
-          : <DataTable key={tab} rows={sorted} empty={`No ${tab === 'results' ? 'completed' : tab.toLowerCase()} assessments.`} columns={[...base, ...extra]} />}
+          : <DataTable key={tab} rows={sorted} empty={`No ${tab.toLowerCase()} assessments.`} columns={[...base, ...extra]} />}
       <Intro>Educators create and mark assessments in their own portal.</Intro>
     </>
   )

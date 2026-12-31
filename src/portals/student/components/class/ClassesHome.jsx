@@ -107,7 +107,7 @@ function ClassCard({ entry, go }) {
   ]
 
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-2xl border border-night/8 bg-white transition-[translate,box-shadow,border-color] duration-300 ease-out focus-within:border-night/25 hover:-translate-y-1.5 hover:border-night/20 hover:shadow-xl hover:shadow-night/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <li onClick={(e) => !e.target.closest('button') && !window.getSelection().toString() && go(cls.id, start)} className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-night/8 bg-white [&_button]:cursor-pointer transition-[translate,box-shadow,border-color] duration-300 ease-out focus-within:border-night/25 hover:-translate-y-1.5 hover:border-night/20 hover:shadow-xl hover:shadow-night/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className={`relative overflow-hidden px-4 py-4 ${tones[cls.tone]}`}>
         <span aria-hidden className={`absolute inset-x-0 top-0 h-1 origin-top transition-transform duration-300 ease-out group-hover:scale-y-[1.75] motion-reduce:transition-none ${accent[cls.tone]}`} />
         <Rings className="-right-10 -bottom-20 size-40 text-night/10 transition-transform duration-500 ease-out group-hover:-translate-x-2 group-hover:-translate-y-2 group-hover:scale-125 motion-reduce:transition-none motion-reduce:group-hover:transform-none" />

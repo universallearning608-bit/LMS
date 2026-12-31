@@ -5,7 +5,7 @@ import { ring } from '../../../components/portal/ui'
 import Logo from '../../../landing/Logo'
 import FeedbackHost from '../../teacher/components/feedback'
 import { tenant } from '../../teacher/services/tenant'
-import { levelOf, ROLES, update, useAdmin } from '../services/store'
+import { levelOf, ROLES, useAdmin } from '../services/store'
 
 /* shorter names for the menu bar */
 const SHORT = { Main: 'Overview', 'Institution management': 'Institution', 'People management': 'People', 'Academic operations': 'Academics', 'Reports and insights': 'Insights' }
@@ -112,11 +112,7 @@ export default function AdminShell({ portal, base, path, children }) {
                   {find.trim() && <div className={`${pop} top-12 right-0 left-0`}>{hits.length ? hits.map(entry) : <p className="p-3 text-sm text-night/55">No page matches.</p>}</div>}
                 </form>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <label className="flex items-center gap-2 text-xs text-ink/55"><span className="max-xl:sr-only">Preview as</span>
-                    <select value={s.viewAs} onChange={(e) => update((d) => { d.viewAs = e.target.value })} className="h-10 max-w-44 rounded-lg border border-white/10 bg-night px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-rotation-3">
-                      {['admin', 'coordinator', 'head'].map((r) => <option key={r} value={r}>{ROLES[r][0]}</option>)}
-                    </select>
-                  </label>
+                  <span className="text-xs font-medium text-ink/70 max-sm:hidden">{ROLES.admin[0]}</span>
                   <a href={`${base}/notifications`} aria-label="Notifications" className={`${round} max-sm:hidden`}><Bell size={18} aria-hidden /></a>
                   <div className="relative">
                     <button type="button" onClick={() => { setDrop(drop === 'Account' ? '' : 'Account'); setFind('') }} aria-expanded={drop === 'Account'} aria-label="Account menu" className="grid size-10 place-items-center rounded-full bg-rotation-3 font-display text-sm font-bold text-night focus-visible:outline-2 focus-visible:outline-ink">{initials}</button>
@@ -170,7 +166,6 @@ export default function AdminShell({ portal, base, path, children }) {
                 </ul>
               )}
             </div>
-            {s.viewAs !== 'admin' && <p role="status" className="mb-4 rounded-2xl bg-warning/25 px-4 py-2.5 text-sm">Previewing as {ROLES[s.viewAs][0]}. Menu items and actions follow that role’s permissions.</p>}
             {loading
               ? <div role="status" aria-label="Loading" className="animate-pulse space-y-3"><div className="h-22 rounded-3xl bg-night/8" /><div className="h-40 rounded-3xl bg-night/5" /></div>
               : denied ? <p className="rounded-3xl border border-dashed border-night/15 bg-white p-8 text-center text-sm text-night/60">{ROLES[s.viewAs][0]} does not have access to this page.</p>
