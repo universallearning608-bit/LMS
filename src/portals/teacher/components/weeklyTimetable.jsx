@@ -3,9 +3,9 @@
    be recorded against. */
 import { useState } from 'react'
 import { Button, Card, Heading, ring } from '../../../components/portal/ui'
-import { group } from '../lib/classes'
+import { classTitle, group } from '../lib/classes'
 import { niceDate, today } from '../lib/grades'
-import { toast } from '../services/notify'
+import { confirm, toast } from '../services/notify'
 import { uid, update, useData } from '../services/teacherApi'
 import { tenant } from '../services/tenant'
 import { field, note } from './kit'
@@ -39,7 +39,7 @@ export function syncWeekly(cls, holidays) {
   }
 }
 
-export default function WeeklyTimetable({ cls }) {
+export default function WeeklyTimetable({ cls, classes, onPick }) {
   const data = useData()
   const [slots, setSlots] = useState(() => cls.weekly ?? [])
   const [off, setOff] = useState(() => cls.noClass ?? [])
@@ -53,6 +53,10 @@ export default function WeeklyTimetable({ cls }) {
   const saved = JSON.stringify([cls.weekly ?? [], cls.noClass ?? []])
   const changed = JSON.stringify([slots, off]) !== saved
 
+  const pick = async (e) => {
+    const id = e.target.value
+    if (!changed || await confirm('Switch class without saving?', `The changes to ${cls.subject} will be lost.`, 'Switch class')) onPick(id)
+  }
   const toggle = (day, [start, end]) => {
     const here = slots.find((s) => s.day === day && s.start === start)
     if (here) return setSlots(slots.filter((s) => s !== here))
@@ -77,7 +81,8 @@ export default function WeeklyTimetable({ cls }) {
     <Card>
       <Heading>Weekly timetable</Heading>
       <p className={note}>Set the room and type, then tap your periods. They repeat every week until {niceDate(tenant.yearEnd)}, except holidays.</p>
-      <div className="my-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className={`my-4 grid grid-cols-1 gap-3 ${onPick ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
+        {onPick && <label className="text-sm font-medium">Class<select className={field} value={cls.id} onChange={pick}>{classes.map((c) => <option key={c.id} value={c.id}>{classTitle(c)}</option>)}</select></label>}
         <label className="text-sm font-medium">Session type<select className={field} value={brush.type} onChange={set('type')}>{types.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label className="text-sm font-medium">Delivery mode<select className={field} value={brush.delivery} onChange={set('delivery')}>{deliveries.map((t) => <option key={t}>{t}</option>)}</select></label>
         {needsRoom && <label className="text-sm font-medium">Room or lab<input className={field} value={brush.room} onChange={set('room')} placeholder="LH-204" /></label>}

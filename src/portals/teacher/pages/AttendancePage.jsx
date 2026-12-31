@@ -1,32 +1,28 @@
-/* Start by choosing the class; records and reports can also be read across all classes. */
+/* Start by choosing the class, then take attendance, correct an earlier date or see percentages. */
 import { ArrowLeft, Users } from 'lucide-react'
 import { useState } from 'react'
-import { Tabs, ring } from '../../../components/portal/ui'
-import Records from '../components/attendance/Records'
-import Reports from '../components/attendance/Reports'
-import Take from '../components/attendance/Take'
+import { ring } from '../../../components/portal/ui'
 import { isMarked } from '../components/attendance/model'
 import { Chip, Empty, link, note } from '../components/kit'
 import { classTitle } from '../lib/classes'
 import { active, today } from '../lib/grades'
 import { useData } from '../services/teacherApi'
+import Attendance from './class/Attendance'
 
 export default function AttendancePage() {
   const classes = useData().classes.filter((c) => c.status !== 'archived')
-  const [tab, setTab] = useState('take')
   const [id, setId] = useState(() => new URLSearchParams(window.location.search).get('class') ?? '')
   const cls = classes.find((c) => c.id === id)
   if (!classes.length) return <Empty>Create a class first. <a className={link} href="/teacher/classes?new=1">Create a class</a></Empty>
   return (
     <div className="space-y-3">
-      <Tabs label="Attendance" value={tab} onChange={setTab} options={[['take', 'Take attendance'], ['records', 'Records'], ['reports', 'Reports']]} />
-      {tab === 'records' ? <Records classes={classes} /> : tab === 'reports' ? <Reports classes={classes} /> : cls ? (
+      {cls ? (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => setId('')} className={`inline-flex items-center gap-1.5 ${link}`}><ArrowLeft size={15} aria-hidden /> Change class</button>
             <h2 className="font-display text-lg font-semibold">{classTitle(cls)}</h2>
           </div>
-          <Take key={cls.id} cls={cls} />
+          <Attendance key={cls.id} cls={cls} />
         </>
       ) : (
         <>

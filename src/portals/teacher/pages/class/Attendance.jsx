@@ -1,18 +1,17 @@
-/* One class: take attendance, look up records, or read the reports. */
+/* One class: take or correct attendance, or see each student's percentage. */
 import { useState } from 'react'
 import { Tabs } from '../../../../components/portal/ui'
-import Records from '../../components/attendance/Records'
-import Reports from '../../components/attendance/Reports'
+import Percentages from '../../components/attendance/Percentages'
 import Take from '../../components/attendance/Take'
-
-const TABS = [['take', 'Take attendance'], ['records', 'Records'], ['reports', 'Reports']]
 
 export default function Attendance({ cls }) {
   const [tab, setTab] = useState('take')
   return (
     <div className="space-y-3">
-      <Tabs label="Attendance" value={tab} onChange={setTab} options={TABS} />
-      {tab === 'take' ? <Take cls={cls} /> : tab === 'records' ? <Records classes={[cls]} /> : <Reports classes={[cls]} />}
+      <Tabs label="Attendance" value={tab} onChange={setTab} options={[['take', 'Take attendance'], ['percentage', 'Student percentage']]} />
+      {/* kept mounted so unsubmitted marks survive a look at the other tab */}
+      <div hidden={tab !== 'take'}><Take cls={cls} /></div>
+      {tab === 'percentage' && <Percentages cls={cls} />}
     </div>
   )
 }

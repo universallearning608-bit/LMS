@@ -120,7 +120,7 @@ export default function Preview({ t, x, classes, resources, questions, actions, 
             {x.description && <p className="text-sm whitespace-pre-wrap">{x.description}</p>}
             <Details rows={[['Subject', x.subject], ['Topic', x.topic], ['Difficulty', x.level], ['Marks', t === 'q' && x.marks], ['Format', t === 'r' && formatOf(x)], ['File size', t === 'r' && x.size ? sizeText(x.size) : ''],
               [t === 'r' && x.fileId ? 'Uploaded' : 'Created', dateText(x.created)], ['Modified', dateText(x.updated)], ['Last used', dateText(x.usedAt)], ['Creator', x.ownerName], ['Shared with', accessText(x)], ['Tags', (x.tags ?? []).join(', ')]]} />
-            {uses.length > 0 && <div><p className="mb-1 text-sm font-semibold">Linked in course materials</p><ul className="text-sm">{uses.map(({ cls, module, item }) => <li key={item.id} className="py-1">{classTitle(cls)}, {module.title} ({TYPES[item.type].short.toLowerCase()}, {item.status})</li>)}</ul></div>}
+            {uses.length > 0 && <div><p className="mb-1 text-sm font-semibold">Linked in class content</p><ul className="text-sm">{uses.map(({ cls, module, item }) => <li key={item.id} className="py-1">{classTitle(cls)}, {module.title} ({TYPES[item.type].short.toLowerCase()}, {item.status})</li>)}</ul></div>}
           </>
         )}
         {tab === 'history' && <History t={t} x={x} />}

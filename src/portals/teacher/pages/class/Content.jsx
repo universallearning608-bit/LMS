@@ -1,20 +1,18 @@
-/* One class's learning content: units, modules (weeks), topics and items, plus student engagement. */
+/* One class's learning content: units, modules (weeks), topics and items. */
 import { ArrowDown, ArrowUp, Copy, Pencil, Plus, Recycle, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Card, Progress, Tabs, ring } from '../../../../components/portal/ui'
+import { Button, Card, Tabs, ring } from '../../../../components/portal/ui'
 import { ICONS } from '../../../../content/icons'
 import { TYPES, blankItem, statusOf } from '../../../../content/model'
 import Chooser from '../../components/content/Chooser'
 import Editor, { NEW } from '../../components/content/Editor'
 import Panel from '../../components/content/Panel'
-import Engagement from '../../components/content/Engagement'
 import { Chip, FormDrawer, field, link, note } from '../../components/kit'
 import { classTitle } from '../../lib/classes'
 import { active, niceWhen } from '../../lib/grades'
 import { confirm, toast } from '../../services/notify'
-import { uid, update, updateClass, usedBytes, useData } from '../../services/teacherApi'
+import { uid, updateClass, useData } from '../../services/teacherApi'
 
-const mb = (bytes) => (bytes / 1048576).toFixed(1)
 const iconButton = `grid size-8 shrink-0 place-items-center rounded-full text-night/55 hover:bg-night/6 hover:text-night disabled:opacity-25 ${ring}`
 const IconButton = ({ label, icon: Icon, ...props }) => <button type="button" aria-label={label} title={label} className={iconButton} {...props}><Icon size={15} aria-hidden /></button>
 /* a copy starts as a draft, with nothing that points back at the class it came from */
@@ -23,11 +21,9 @@ const copyItem = (item) => ({ ...structuredClone(item), id: uid(), status: 'draf
 export default function Content({ cls }) {
   const [panel, setPanel] = useState(null)
   const [editing, setEditing] = useState(null) // { item, moduleId, isNew }
-  const [view, setView] = useState('content')
   const [show, setShow] = useState('all')
-  const { templates, classes } = useData()
+  const { classes } = useData()
   const students = active(cls)
-  const used = usedBytes(cls)
   const change = (id, fn, text) => updateClass(cls.id, (c) => fn(c.modules.find((m) => m.id === id), c), text)
   const move = (i, by) => updateClass(cls.id, (c) => { const [m] = c.modules.splice(i, 1); c.modules.splice(i + by, 0, m) })
 
@@ -75,26 +71,6 @@ export default function Content({ cls }) {
       {panel?.type === 'topic' && <FormDrawer wrap={Panel} title={panel.topic ? 'Rename topic' : 'Add topic'} initial={panel.topic} onClose={() => setPanel(null)} fields={[{ name: 'title', label: 'Topic', required: true }]}
         onSubmit={(v) => change(panel.module, (m) => { m.topics ??= []; if (panel.topic) m.topics.find((t) => t.id === panel.topic.id).title = v.title; else m.topics.push({ id: uid(), title: v.title }) }, `${panel.topic ? 'Renamed' : 'Added'} topic ${v.title}`)} />}
 
-      {panel?.type === 'templates' && (
-        <Panel title="Content templates" onClose={() => setPanel(null)}>
-          <p className={note}>A template adds a hidden module with draft pages ready to fill.</p>
-          <ul className="mt-3 divide-y divide-night/8">
-            {templates.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                <span><strong>{t.title}</strong><span className="block text-night/55">{t.items.join(', ')}</span></span>
-                <span className="flex gap-3">
-                  <button type="button" className={link} onClick={() => { updateClass(cls.id, (c) => { c.modules.push({ id: uid(), title: t.title, unit: c.modules.at(-1)?.unit ?? '', week: `Week ${c.modules.length + 1}`, requires: '', published: false, taught: false, topics: [], items: t.items.map((title) => ({ ...blankItem('note'), title })) }) }, `Added module from ${t.title}`); setPanel(null) }}>Use</button>
-                  <button type="button" className={link} onClick={() => update((d) => { d.templates = d.templates.filter((x) => x.id !== t.id) })}>Delete</button>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Button className="mt-3" variant="light" onClick={() => setPanel({ type: 'template' })}>New template</Button>
-        </Panel>
-      )}
-      {panel?.type === 'template' && <FormDrawer wrap={Panel} title="New template" onClose={() => setPanel(null)} fields={[{ name: 'title', label: 'Name', required: true }, { name: 'items', label: 'Headings, one per line', type: 'textarea', required: true }]}
-        onSubmit={(v) => update((d) => { d.templates.push({ id: uid(), title: v.title, items: v.items.split('\n').map((x) => x.trim()).filter(Boolean) }) })} />}
-
       {panel?.type === 'module' && (
         <FormDrawer wrap={Panel} title={panel.module ? 'Edit module' : 'Add module'} initial={panel.module ?? { unit: cls.modules.at(-1)?.unit ?? '', week: `Week ${cls.modules.length + 1}` }} onClose={() => setPanel(null)}
           fields={[
@@ -113,141 +89,115 @@ export default function Content({ cls }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Tabs label="Course materials view" value={view} onChange={setView} options={[['content', 'Content'], ['engagement', 'Engagement']]} />
-        {view === 'content' && <>
-          <div className="ml-auto w-44">
-            <p className="mb-1 text-xs text-night/55">Storage: {mb(used)} of {cls.storageMB} MB</p>
-            <Progress value={Math.min(100, (used / (cls.storageMB * 1048576)) * 100)} label="Storage used" />
-          </div>
-          <Button variant="light" onClick={() => setPanel({ type: 'templates' })}>Templates</Button>
-          <Button onClick={() => setPanel({ type: 'add' })}><Plus size={16} aria-hidden /> Create</Button>
-        </>}
+      <div className="mb-4">
+        <Panel title="What would you like to create?">
+          <p className={`mb-3 ${note}`}>{cls.modules.length ? 'Pick a kind, then choose how you want to make it.' : 'This class has no content yet. Pick a kind below and you will be guided from there; the module can be named as you go.'}</p>
+          <Chooser onPick={(item) => create(item, cls.modules.at(-1)?.id)} />
+        </Panel>
       </div>
-
-      {view === 'engagement' ? <Engagement cls={cls} /> : (
-        <>
-          {(!cls.modules.length || (panel?.type === 'add' && !panel.module)) && (
-            <Panel title="What would you like to create?" onClose={cls.modules.length ? () => setPanel(null) : undefined}>
-              <p className={`mb-3 ${note}`}>{cls.modules.length ? 'Pick a kind, then choose how you want to make it.' : 'This class has no content yet. Pick a kind below and you will be guided from there; the module can be named as you go.'}</p>
-              <Chooser onPick={(item) => create(item, cls.modules.at(-1)?.id)} />
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-night/8 pt-3">
-                <span className={note}>Or</span>
-                <button type="button" className={link} onClick={() => setPanel({ type: 'module' })}>Plan your weeks first</button>
-                <button type="button" className={link} onClick={() => setPanel({ type: 'templates' })}>Start from a template</button>
-                <button type="button" className={link} onClick={() => setPanel({ type: 'reuse' })}>Reuse from another class</button>
-              </div>
-            </Panel>
-          )}
-          {panel && !panel.module && ['module', 'templates', 'template'].includes(panel.type) && panels()}
-          {panel?.type === 'reuse' && !panel.module && panels()}
-          {cls.modules.length > 0 && (
-            <div className="mb-4"><Tabs label="Show content type" value={show} onChange={setShow} options={[['all', 'All'], ...Object.entries(TYPES).map(([k, t]) => [k, t.short])]} /></div>
-          )}
-          <div className="space-y-3">
-            {cls.modules.map((m, i) => {
-              const needs = cls.modules.find((x) => x.id === m.requires)
-              const topics = m.topics ?? []
-              const groups = [...topics, { id: '', title: topics.length ? 'Other material' : '' }]
-              const inTopic = (tid) => m.items.filter((it) => (topics.some((t) => t.id === it.topic) ? it.topic : '') === tid)
-              const swap = (list, n, by) => change(m.id, (x) => {
-                const a = x.items.findIndex((y) => y.id === list[n].id)
-                const b = x.items.findIndex((y) => y.id === list[n + by].id)
-                ;[x.items[a], x.items[b]] = [x.items[b], x.items[a]]
-              })
-              return (
-                <div key={m.id}>
-                  {m.unit && m.unit !== cls.modules[i - 1]?.unit && <h3 className="mt-5 mb-2 text-sm font-semibold text-night/55">{m.unit}</h3>}
-                  <Card>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <p className={note}>{m.week}{needs && `, opens after “${needs.title}”`}</p>
-                        <h4 className="font-display text-lg font-semibold tracking-tight">{m.title}</h4>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Chip tone={m.published ? 'good' : 'plain'}>{m.published ? `Visible to ${students.length} students` : 'Hidden'}</Chip>
-                        <IconButton label="Move module up" icon={ArrowUp} disabled={i === 0} onClick={() => move(i, -1)} />
-                        <IconButton label="Move module down" icon={ArrowDown} disabled={i === cls.modules.length - 1} onClick={() => move(i, 1)} />
-                      </div>
-                    </div>
-
-                    {groups.map((t) => {
-                      const list = inTopic(t.id)
-                      const visible = list.filter((it) => show === 'all' || it.type === show)
-                      if (!t.id && !list.length) return null
-                      if (show !== 'all' && !visible.length) return null
-                      return (
-                        <div key={t.id || 'none'} className="mt-4">
-                          {t.title && (
-                            <div className="flex items-center gap-1 border-b border-night/10 pb-1">
-                              <h5 className="mr-auto text-sm font-semibold">{t.title}</h5>
-                              {t.id && <>
-                                <button type="button" className={link} onClick={() => setEditing({ item: { ...blankItem('note'), topic: t.id }, moduleId: m.id, isNew: true })}>Add notes</button>
-                                <IconButton label="Rename topic" icon={Pencil} onClick={() => setPanel({ type: 'topic', module: m.id, topic: t })} />
-                                <IconButton label="Delete topic" icon={Trash2} onClick={async () => await confirm(`Delete the topic “${t.title}”?`, 'Its content stays in the module.') && change(m.id, (x) => { x.topics = x.topics.filter((y) => y.id !== t.id); x.items.forEach((y) => { if (y.topic === t.id) y.topic = '' }) }, `Deleted topic ${t.title}`)} />
-                              </>}
-                            </div>
-                          )}
-                          <ul className="divide-y divide-night/8">
-                            {visible.map((it) => {
-                              const n = list.indexOf(it)
-                              const Icon = ICONS[it.type]
-                              const status = statusOf(it)
-                              const need = cls.modules.flatMap((x) => x.items).find((x) => x.id === it.requires)
-                              const opened = students.filter((s) => cls.progress?.[s.id]?.[it.id]?.opened).length
-                              return (
-                                <li key={it.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-night/5"><Icon size={17} aria-hidden /></span>
-                                  <button type="button" onClick={() => setEditing({ item: it, moduleId: m.id })} className={`min-w-0 flex-1 basis-48 text-left ${ring}`}>
-                                    <span className="block truncate text-sm font-semibold">{it.title}</span>
-                                    <span className="block truncate text-xs text-night/55">
-                                      {TYPES[it.type].label}
-                                      {it.linkId && ', linked to Content Bank'}
-                                      {status === 'scheduled' && `, opens ${niceWhen(it.publishAt)}`}
-                                      {need && `, after “${need.title}”`}
-                                      {status === 'published' && m.published && students.length > 0 && `, opened by ${opened} of ${students.length}`}
-                                    </span>
-                                  </button>
-                                  <Chip tone={status === 'published' ? 'good' : status === 'scheduled' ? 'warn' : 'plain'}>{{ published: 'Published', scheduled: 'Scheduled', draft: 'Draft' }[status]}</Chip>
-                                  <span className="ml-auto flex">
-                                    <IconButton label={`Move ${it.title} up`} icon={ArrowUp} disabled={n === 0 || show !== 'all'} onClick={() => swap(list, n, -1)} />
-                                    <IconButton label={`Move ${it.title} down`} icon={ArrowDown} disabled={n === list.length - 1 || show !== 'all'} onClick={() => swap(list, n, 1)} />
-                                    <IconButton label={`Edit ${it.title}`} icon={Pencil} onClick={() => setEditing({ item: it, moduleId: m.id })} />
-                                    <IconButton label={`Copy ${it.title} to another class`} icon={Copy} onClick={() => setPanel({ type: 'copy', item: it })} />
-                                    <IconButton label={`Delete ${it.title}`} icon={Trash2} onClick={async () => await confirm(`Delete “${it.title}”?`) && updateClass(cls.id, (c) => { for (const x of c.modules) { x.items = x.items.filter((y) => y.id !== it.id); x.items.forEach((y) => { if (y.requires === it.id) y.requires = '' }) } }, `Removed ${it.title}`)} />
-                                  </span>
-                                </li>
-                              )
-                            })}
-                          </ul>
-                          {t.id && !list.length && <p className={`py-2 ${note}`}>Nothing in this topic yet.</p>}
-                        </div>
-                      )
-                    })}
-
-                    {panel && (panel.module === m.id || panel.module?.id === m.id || panel.item && m.items.some((x) => x.id === panel.item.id)) && <div className="mt-4">{panels()}</div>}
-
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <Button onClick={() => setPanel({ type: 'add', module: m.id })}><Plus size={15} aria-hidden /> Add content</Button>
-                      <Button variant="light" onClick={() => setPanel({ type: 'reuse', module: m.id })}><Recycle size={15} aria-hidden /> Reuse</Button>
-                      <Button variant="light" onClick={() => setPanel({ type: 'topic', module: m.id })}>Add topic</Button>
-                    </div>
-                    <div className="mt-3 flex flex-wrap gap-4 border-t border-night/8 pt-3">
-                      <button type="button" className={link} onClick={() => change(m.id, (x) => { x.published = !x.published }, `${m.published ? 'Hid' : 'Published'} module ${m.title}`)}>{m.published ? 'Hide module' : 'Publish module'}</button>
-                      <button type="button" className={link} onClick={() => change(m.id, (x) => { x.taught = !x.taught })}>{m.taught ? 'Taught ✓ (undo)' : 'Mark as taught'}</button>
-                      <button type="button" className={link} onClick={() => setPanel({ type: 'module', module: m })}>Edit module</button>
-                      <button type="button" className={link} onClick={() => setPanel({ type: 'copy', module: m })}>Copy to class</button>
-                      <button type="button" className={link} onClick={async () => await confirm(`Delete “${m.title}” and its content?`) && updateClass(cls.id, (c) => { c.modules = c.modules.filter((x) => x.id !== m.id); c.modules.forEach((x) => { if (x.requires === m.id) x.requires = '' }) }, `Deleted module ${m.title}`)}>Delete</button>
-                    </div>
-                  </Card>
-                </div>
-              )
-            })}
-          </div>
-          <p className="mt-4"><a className={link} href={`/teacher/class?id=${cls.id}&tab=announcements`}>Post a course announcement</a></p>
-        </>
+      {cls.modules.length > 0 && (
+        <div className="mb-4"><Tabs label="Show content type" value={show} onChange={setShow} options={[['all', 'All'], ...Object.entries(TYPES).map(([k, t]) => [k, t.short])]} /></div>
       )}
+      <div className="space-y-3">
+        {cls.modules.map((m, i) => {
+          const needs = cls.modules.find((x) => x.id === m.requires)
+          const topics = m.topics ?? []
+          const groups = [...topics, { id: '', title: topics.length ? 'Other material' : '' }]
+          const inTopic = (tid) => m.items.filter((it) => (topics.some((t) => t.id === it.topic) ? it.topic : '') === tid)
+          const swap = (list, n, by) => change(m.id, (x) => {
+            const a = x.items.findIndex((y) => y.id === list[n].id)
+            const b = x.items.findIndex((y) => y.id === list[n + by].id)
+            ;[x.items[a], x.items[b]] = [x.items[b], x.items[a]]
+          })
+          return (
+            <div key={m.id}>
+              {m.unit && m.unit !== cls.modules[i - 1]?.unit && <h3 className="mt-5 mb-2 text-sm font-semibold text-night/55">{m.unit}</h3>}
+              <Card>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className={note}>{m.week}{needs && `, opens after “${needs.title}”`}</p>
+                    <h4 className="font-display text-lg font-semibold tracking-tight">{m.title}</h4>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Chip tone={m.published ? 'good' : 'plain'}>{m.published ? `Visible to ${students.length} students` : 'Hidden'}</Chip>
+                    <IconButton label="Move module up" icon={ArrowUp} disabled={i === 0} onClick={() => move(i, -1)} />
+                    <IconButton label="Move module down" icon={ArrowDown} disabled={i === cls.modules.length - 1} onClick={() => move(i, 1)} />
+                  </div>
+                </div>
 
+                {groups.map((t) => {
+                  const list = inTopic(t.id)
+                  const visible = list.filter((it) => show === 'all' || it.type === show)
+                  if (!t.id && !list.length) return null
+                  if (show !== 'all' && !visible.length) return null
+                  return (
+                    <div key={t.id || 'none'} className="mt-4">
+                      {t.title && (
+                        <div className="flex items-center gap-1 border-b border-night/10 pb-1">
+                          <h5 className="mr-auto text-sm font-semibold">{t.title}</h5>
+                          {t.id && <>
+                            <button type="button" className={link} onClick={() => setEditing({ item: { ...blankItem('note'), topic: t.id }, moduleId: m.id, isNew: true })}>Add notes</button>
+                            <IconButton label="Rename topic" icon={Pencil} onClick={() => setPanel({ type: 'topic', module: m.id, topic: t })} />
+                            <IconButton label="Delete topic" icon={Trash2} onClick={async () => await confirm(`Delete the topic “${t.title}”?`, 'Its content stays in the module.') && change(m.id, (x) => { x.topics = x.topics.filter((y) => y.id !== t.id); x.items.forEach((y) => { if (y.topic === t.id) y.topic = '' }) }, `Deleted topic ${t.title}`)} />
+                          </>}
+                        </div>
+                      )}
+                      <ul className="divide-y divide-night/8">
+                        {visible.map((it) => {
+                          const n = list.indexOf(it)
+                          const Icon = ICONS[it.type]
+                          const status = statusOf(it)
+                          const need = cls.modules.flatMap((x) => x.items).find((x) => x.id === it.requires)
+                          const opened = students.filter((s) => cls.progress?.[s.id]?.[it.id]?.opened).length
+                          return (
+                            <li key={it.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-night/5"><Icon size={17} aria-hidden /></span>
+                              <button type="button" onClick={() => setEditing({ item: it, moduleId: m.id })} className={`min-w-0 flex-1 basis-48 text-left ${ring}`}>
+                                <span className="block truncate text-sm font-semibold">{it.title}</span>
+                                <span className="block truncate text-xs text-night/55">
+                                  {TYPES[it.type].label}
+                                  {it.linkId && ', linked to Content Bank'}
+                                  {status === 'scheduled' && `, opens ${niceWhen(it.publishAt)}`}
+                                  {need && `, after “${need.title}”`}
+                                  {status === 'published' && m.published && students.length > 0 && `, opened by ${opened} of ${students.length}`}
+                                </span>
+                              </button>
+                              <Chip tone={status === 'published' ? 'good' : status === 'scheduled' ? 'warn' : 'plain'}>{{ published: 'Published', scheduled: 'Scheduled', draft: 'Draft' }[status]}</Chip>
+                              <span className="ml-auto flex">
+                                <IconButton label={`Move ${it.title} up`} icon={ArrowUp} disabled={n === 0 || show !== 'all'} onClick={() => swap(list, n, -1)} />
+                                <IconButton label={`Move ${it.title} down`} icon={ArrowDown} disabled={n === list.length - 1 || show !== 'all'} onClick={() => swap(list, n, 1)} />
+                                <IconButton label={`Edit ${it.title}`} icon={Pencil} onClick={() => setEditing({ item: it, moduleId: m.id })} />
+                                <IconButton label={`Copy ${it.title} to another class`} icon={Copy} onClick={() => setPanel({ type: 'copy', item: it })} />
+                                <IconButton label={`Delete ${it.title}`} icon={Trash2} onClick={async () => await confirm(`Delete “${it.title}”?`) && updateClass(cls.id, (c) => { for (const x of c.modules) { x.items = x.items.filter((y) => y.id !== it.id); x.items.forEach((y) => { if (y.requires === it.id) y.requires = '' }) } }, `Removed ${it.title}`)} />
+                              </span>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                      {t.id && !list.length && <p className={`py-2 ${note}`}>Nothing in this topic yet.</p>}
+                    </div>
+                  )
+                })}
+
+                {panel && (panel.module === m.id || panel.module?.id === m.id || panel.item && m.items.some((x) => x.id === panel.item.id)) && <div className="mt-4">{panels()}</div>}
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Button onClick={() => setPanel({ type: 'add', module: m.id })}><Plus size={15} aria-hidden /> Add content</Button>
+                  <Button variant="light" onClick={() => setPanel({ type: 'reuse', module: m.id })}><Recycle size={15} aria-hidden /> Reuse</Button>
+                  <Button variant="light" onClick={() => setPanel({ type: 'topic', module: m.id })}>Add topic</Button>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-4 border-t border-night/8 pt-3">
+                  <button type="button" className={link} onClick={() => change(m.id, (x) => { x.published = !x.published }, `${m.published ? 'Hid' : 'Published'} module ${m.title}`)}>{m.published ? 'Hide module' : 'Publish module'}</button>
+                  <button type="button" className={link} onClick={() => change(m.id, (x) => { x.taught = !x.taught })}>{m.taught ? 'Taught ✓ (undo)' : 'Mark as taught'}</button>
+                  <button type="button" className={link} onClick={() => setPanel({ type: 'module', module: m })}>Edit module</button>
+                  <button type="button" className={link} onClick={() => setPanel({ type: 'copy', module: m })}>Copy to class</button>
+                  <button type="button" className={link} onClick={async () => await confirm(`Delete “${m.title}” and its content?`) && updateClass(cls.id, (c) => { c.modules = c.modules.filter((x) => x.id !== m.id); c.modules.forEach((x) => { if (x.requires === m.id) x.requires = '' }) }, `Deleted module ${m.title}`)}>Delete</button>
+                </div>
+              </Card>
+            </div>
+          )
+        })}
+      </div>
     </>
   )
 }

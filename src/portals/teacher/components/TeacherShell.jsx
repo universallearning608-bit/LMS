@@ -10,12 +10,14 @@ import { faculty, tenant } from '../services/tenant'
 import FeedbackHost from './feedback'
 
 const phoneTabs = ['', '/classes', '/assignments', '/attendance']
+/* left out of the menus for now; the page itself still opens by its address */
+const hiddenPages = ['/content-bank']
 const MENU_KEY = 'learnivora-faculty-menu'
 
 /* the rail: one button per section of the menu; long sections are split into headed lists */
 const sections = [
   { group: 'Main', short: 'Home', title: 'Workspace', icon: House, lists: [['My day', ['', '/classes', '/timetable', '/calendar']]] },
-  { group: 'Academics', short: 'Teach', title: 'Teaching', icon: LibraryBig, lists: [['Plan and teach', ['/teaching', '/content-bank', '/materials', '/independent-courses', '/live-classes']], ['Assess', ['/attendance', '/assignments', '/assessments', '/grades']]] },
+  { group: 'Academics', short: 'Teach', title: 'Teaching', icon: LibraryBig, lists: [['Plan and teach', ['/teaching', '/materials', '/independent-courses', '/live-classes']], ['Assess', ['/attendance', '/assignments', '/assessments', '/grades']]] },
   { group: 'Communication', short: 'Connect', title: 'Communication', icon: MessagesSquare, lists: [['Reach students', ['/announcements', '/forum', '/messages']]] },
   { group: 'Management', short: 'Manage', title: 'Management', icon: Settings2, lists: [['Classes and students', ['/class-management', '/students', '/reports']]] },
   { group: 'Account', short: 'Account', title: 'Account', icon: UserRound, lists: [['You', ['/profile', '/settings']]] },
@@ -122,7 +124,7 @@ export default function TeacherShell({ portal, base, path, children }) {
       {[...new Set(portal.nav.map((n) => n.group))].map((group) => (
         <div key={group} className="mb-2">
           <p className="px-3.5 pb-1 text-[11px] font-semibold tracking-wider text-ink/35 uppercase">{group}</p>
-          {portal.nav.filter((n) => n.group === group).map(item)}
+          {portal.nav.filter((n) => n.group === group && !hiddenPages.includes(n.path)).map(item)}
           {group === 'Account' && signOut}
         </div>
       ))}

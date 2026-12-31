@@ -25,7 +25,6 @@ export default function MaterialsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" onClick={() => choose('')} className={`inline-flex items-center gap-1 ${link}`}><ChevronLeft size={15} aria-hidden /> All classes</button>
         <h2 className="min-w-0 font-display text-lg font-semibold tracking-tight">{classTitle(cls)}</h2>
-        <a className={`ml-auto ${link}`} href={`/teacher/class?id=${cls.id}&tab=materials`}>Open class space</a>
       </div>
       <Content key={cls.id} cls={cls} />
     </>

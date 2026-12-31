@@ -1,29 +1,29 @@
 /* Classes as academic entities: create, configure, publish, archive and carry forward. Who is in them
    is handled in Student management; only counts are shown here. */
-import { Plus } from 'lucide-react'
+import { ArrowLeft, BookOpen, FolderOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, Tabs } from '../../../components/portal/ui'
 import Panel from '../components/content/Panel'
-import { Bar, Chip, FormDrawer, Pick, Search, Stats, Table, link, note } from '../components/kit'
+import { Bar, Chip, Empty, FormDrawer, Pick, Search, Stats, link, note } from '../components/kit'
 import ActionMenu from '../components/management/ActionMenu'
 import ClassOverview from '../components/management/ClassOverview'
 import WeeklyTimetable from '../components/weeklyTimetable'
 import { classTitle, roomOf, scheduleText } from '../lib/classes'
-import { archive, askArchive, hasRecords, nextYear, restore, seatsLeft } from '../lib/enrolment'
+import { archive, askArchive, hasRecords, restore, seatsLeft } from '../lib/enrolment'
 import { active } from '../lib/grades'
 import { csv, download, xlsx } from '../lib/office'
 import { confirm, toast } from '../services/notify'
 import { holdSuspended } from '../services/students'
-import { blankClass, fromTemplate, update, updateClass, useData } from '../services/teacherApi'
+import { update, updateClass, useData } from '../services/teacherApi'
 import { tenant } from '../services/tenant'
 import { classFields, educatorName, saveDetails } from './Classes'
+import Content from './class/Content'
+import Curriculum from './class/Curriculum'
 
 /* upcoming: not yet open to students, or set for a later academic year */
 const phase = (c) => (c.status === 'archived' ? 'archived' : c.status === 'draft' || c.academicYear > tenant.academicYear ? 'upcoming' : 'active')
 const chip = (c) => (c.status === 'archived' ? ['Archived', 'plain'] : c.status === 'draft' ? ['Draft', 'warn'] : phase(c) === 'upcoming' ? ['Upcoming', 'warn'] : ['Active', 'good'])
 const unique = (list) => [...new Set(list.filter(Boolean).map(String))].sort()
-const detailsOf = (classes, cls) => Object.fromEntries(classFields(classes, cls.id).filter((f) => f.type !== 'heading').map((f) => [f.name, cls[f.name]]))
-
 export default function ClassManagement() {
   const { classes, holidays } = useData()
   const [created] = useState(() => new URLSearchParams(window.location.search).get('created'))
@@ -33,7 +33,8 @@ export default function ClassManagement() {
   const [term, setTerm] = useState('')
   const [dept, setDept] = useState('')
   const [semester, setSemester] = useState('')
-  const [panel, setPanel] = useState(null) // {type: 'edit'|'copy'|'schedule'|'overview', id}
+  const [panel, setPanel] = useState(null) // {type: 'edit'|'schedule'|'overview', id}
+  const [course, setCourse] = useState(null) // {id, tab}: the class whose curriculum or content is being edited
   const picked = classes.find((c) => c.id === panel?.id)
   const open = classes.filter((c) => c.status !== 'archived')
 
@@ -61,24 +62,23 @@ export default function ClassManagement() {
     toast(`${classTitle(c)} restored`)
   })
 
-  /* a new class record: never students, marks or attendance */
-  const copy = ({ curriculum, materials, assignments, assessments, ...details }) => {
-    const source = picked
-    const cls = fromTemplate(blankClass(details, classes.length), source, { curriculum, materials, assignments, assessments })
-    cls.maxFileMB = source.maxFileMB
-    cls.storageMB = source.storageMB
-    update((s) => { s.classes.push(cls) })
-    toast(`${classTitle(cls)} created for ${cls.academicYear}, semester ${cls.semester}`)
-    setTab(phase(cls))
-  }
-  /* what the duplicate form starts with: the same class, one semester on */
-  const later = (c) => {
-    const newYear = Number(c.semester) % 2 === 0
-    return { ...detailsOf(classes, c), semester: Math.min(12, Number(c.semester) + 1), academicYear: newYear ? nextYear(c.academicYear) : c.academicYear, curriculum: true, materials: true, assignments: true, assessments: true }
-  }
-
   const go = (to) => { window.location.href = to }
+  const edit = (c, tab = 'curriculum') => { setPanel(null); setCourse({ id: c.id, tab }); window.scrollTo(0, 0) }
   const show = (type, c) => { setPanel({ type, id: c.id }); window.scrollTo(0, 0) }
+
+  const editing = classes.find((c) => c.id === course?.id)
+  if (editing) return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setCourse(null)} className={`inline-flex items-center gap-1.5 ${link}`}><ArrowLeft size={15} aria-hidden /> All classes</button>
+        <h2 className="font-display text-lg font-semibold">{classTitle(editing)}</h2>
+      </div>
+      <Tabs label="What to edit" value={course.tab} onChange={(tab) => setCourse({ ...course, tab })} options={[['curriculum', 'Curriculum and syllabus'], ['content', 'Class content']]} />
+      {course.tab === 'curriculum'
+        ? <Curriculum key={editing.id} cls={editing} open={(tab) => go(`/teacher/class?id=${editing.id}&tab=${tab}`)} />
+        : <Content key={editing.id} cls={editing} />}
+    </div>
+  )
 
   return (
     <>
@@ -102,17 +102,6 @@ export default function ClassManagement() {
       </Bar>
 
       {panel?.type === 'edit' && picked && <FormDrawer wrap={Panel} key={picked.id} title={`Edit ${classTitle(picked)}`} submit="Save" initial={{ ...picked, classroom: picked.classroom ?? roomOf(picked), educatorId: picked.educatorId ?? picked.facultyId }} fields={classFields(classes, picked.id)} onClose={() => setPanel(null)} onSubmit={(v) => updateClass(picked.id, (c) => saveDetails(c, v, holidays), 'Class details saved')} />}
-      {panel?.type === 'copy' && picked && (
-        <FormDrawer wrap={Panel} key={`copy-${picked.id}`} title={`Duplicate ${classTitle(picked)}`} submit="Create the copy" initial={later(picked)} onClose={() => setPanel(null)} onSubmit={copy}
-          fields={[...classFields(classes),
-            { type: 'heading', name: 'h-copy', label: 'What to carry forward' },
-            { name: 'curriculum', label: 'Curriculum', type: 'checkbox' },
-            { name: 'materials', label: 'Course materials', type: 'checkbox' },
-            { name: 'assignments', label: 'Assignments', type: 'checkbox' },
-            { name: 'assessments', label: 'Assessment templates (quizzes and exams)', type: 'checkbox' }]}>
-          <p className={note}>Copied work starts unpublished. Students, marks, attendance and the schedule are never copied.</p>
-        </FormDrawer>
-      )}
       {panel?.type === 'schedule' && picked && (
         <div className="mb-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Teaching schedule, {classTitle(picked)}</p><button type="button" className={link} onClick={() => setPanel(null)}>Close</button></div>
@@ -120,42 +109,54 @@ export default function ClassManagement() {
         </div>
       )}
 
-      <Table
-        head={['Class', 'Term', 'Schedule and room', 'Enrolled', 'Status', '']}
-        empty={`No ${tab} classes match.`}
-        rows={shown.map((c) => {
-          const [label, tone] = chip(c)
-          const n = active(c).length
-          const copyIt = ['Duplicate for new semester', () => show('copy', c)]
-          return {
-            key: c.id,
-            sort: [classTitle(c), `${c.academicYear} ${c.semester}`, scheduleText(c), n, label],
-            cells: [
-              <button type="button" className={`${link} !no-underline text-left`} onClick={() => setPanel({ type: 'overview', id: c.id })}><span className="block font-semibold text-night">{classTitle(c)}</span><span className="text-xs font-normal text-night/50">{c.code}, section {c.section}, {educatorName(c)}</span></button>,
-              <><span className="block">{c.academicYear}</span><span className="text-xs text-night/50">Semester {c.semester}</span></>,
-              <><span className="block">{scheduleText(c) || 'Not set'}</span><span className="text-xs text-night/50">{roomOf(c)}</span></>,
-              <><span className="block whitespace-nowrap tabular-nums">{n} of {c.capacity}</span>{c.status !== 'archived' && <span className="text-xs whitespace-nowrap text-night/50">{Math.max(0, seatsLeft(c))} seats free</span>}</>,
-              <Chip tone={tone}>{label}</Chip>,
-              <span className="flex justify-end"><ActionMenu label={`Actions for ${classTitle(c)}`} items={c.status === 'archived' ? [
-                ['Class overview', () => setPanel({ type: 'overview', id: c.id })],
-                ['Restore class', () => bringBack(c)],
-                copyIt,
-                ['Delete class', () => remove(c)],
-              ] : [
-                ['Class overview', () => setPanel({ type: 'overview', id: c.id })],
-                ['Edit class', () => show('edit', c)],
-                ['Teaching schedule', () => show('schedule', c)],
-                ['Curriculum', () => go(`/teacher/class?id=${c.id}&tab=curriculum`)],
-                c.status === 'draft' && ['Publish to students', () => updateClass(c.id, (x) => { x.status = 'published' }, 'Class published')],
-                c.status === 'published' && ['Unpublish', () => updateClass(c.id, (x) => { x.status = 'draft' }, 'Class unpublished')],
-                copyIt,
-                ['Archive class', async () => await askArchive(c) && updateClass(c.id, archive, 'Class archived')],
-                ['Delete class', () => remove(c)],
-              ]} /></span>,
-            ],
-          }
-        })}
-      />
+      {!shown.length ? <Empty>No {tab} classes match.</Empty> : (
+        <ul className="grid gap-3 lg:grid-cols-2">
+          {shown.map((c) => {
+            const [label, tone] = chip(c)
+            const n = active(c).length
+            const archived = c.status === 'archived'
+            const facts = [['Term', c.academicYear, `Semester ${c.semester}`], ['Schedule and room', scheduleText(c) || 'Not set', roomOf(c)], ['Enrolled', `${n} of ${c.capacity}`, !archived && `${Math.max(0, seatsLeft(c))} seats free`]]
+            return (
+              <li key={c.id} className="flex flex-col rounded-3xl border border-night/8 bg-white p-4 sm:p-5">
+                <div className="flex items-start gap-2">
+                  <button type="button" className="mr-auto min-w-0 text-left" onClick={() => setPanel({ type: 'overview', id: c.id })}>
+                    <span className="block font-semibold text-night">{classTitle(c)}</span>
+                    <span className="text-xs text-night/50">{c.code}, section {c.section}, {educatorName(c)}</span>
+                  </button>
+                  <Chip tone={tone}>{label}</Chip>
+                  <ActionMenu label={`Actions for ${classTitle(c)}`} items={archived ? [
+                    ['Class overview', () => setPanel({ type: 'overview', id: c.id })],
+                    ['Restore class', () => bringBack(c)],
+                    ['Delete class', () => remove(c)],
+                  ] : [
+                    ['Class overview', () => setPanel({ type: 'overview', id: c.id })],
+                    ['Edit class', () => show('edit', c)],
+                    ['Teaching schedule', () => show('schedule', c)],
+                    c.status === 'draft' && ['Publish to students', () => updateClass(c.id, (x) => { x.status = 'published' }, 'Class published')],
+                    c.status === 'published' && ['Unpublish', () => updateClass(c.id, (x) => { x.status = 'draft' }, 'Class unpublished')],
+                    ['Archive class', async () => await askArchive(c) && updateClass(c.id, archive, 'Class archived')],
+                    ['Delete class', () => remove(c)],
+                  ]} />
+                </div>
+                <dl className="my-4 grid grid-cols-3 gap-3 text-sm">
+                  {facts.map(([name, value, extra]) => (
+                    <div key={name}>
+                      <dt className="text-xs text-night/45">{name}</dt>
+                      <dd>{value}{extra && <span className="block text-xs text-night/50">{extra}</span>}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {!archived && (
+                  <div className="mt-auto flex flex-wrap gap-2 border-t border-night/8 pt-4">
+                    <Button className="flex-1 whitespace-nowrap" aria-label={`Edit syllabus of ${classTitle(c)}`} onClick={() => edit(c)}><BookOpen size={16} aria-hidden /> Edit syllabus</Button>
+                    <Button variant="light" className="flex-1 whitespace-nowrap" aria-label={`Edit content of ${classTitle(c)}`} onClick={() => edit(c, 'content')}><FolderOpen size={16} aria-hidden /> Edit content</Button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
       <p className={`mt-3 ${note}`}>Upcoming means a draft students cannot see yet, or a later academic year. To add or move students, use <a className={link} href="/teacher/students">Student management</a>.</p>
       {panel?.type === 'overview' && picked && <ClassOverview cls={picked} status={chip(picked)[0]} onClose={() => setPanel(null)} />}
     </>

@@ -1,5 +1,5 @@
 /* Date, then session, then the class list. Nothing is saved until the review is confirmed. */
-import { Check, Clock, MapPin, Plus, Upload } from 'lucide-react'
+import { Check, Clock, History, MapPin, Upload } from 'lucide-react'
 import { useState } from 'react'
 import Modal from '../../../../assignments/Modal'
 import { Button, Card, ring } from '../../../../components/portal/ui'
@@ -8,8 +8,7 @@ import { parseCsv } from '../../lib/office'
 import { toast } from '../../services/notify'
 import { updateClass } from '../../services/teacherApi'
 import { Chip, Empty, Pick, Search, Table, field, link, note } from '../kit'
-import SessionForm, { sessionName } from '../sessionForm'
-import Panel from '../content/Panel'
+import { sessionName } from '../sessionForm'
 import { STATUS, byTime, isMarked, statusName, statusTone, submit, tally } from './model'
 
 const pressed = { P: 'aria-pressed:border-mint-deep aria-pressed:bg-success/40', A: 'aria-pressed:border-rotation-2 aria-pressed:bg-danger/40', L: 'aria-pressed:border-rotation-1 aria-pressed:bg-warning/50' }
@@ -22,13 +21,13 @@ export default function Take({ cls }) {
   const [drafts, setDrafts] = useState({}) // unsubmitted marks, kept per session while you look around
   const [correcting, setCorrecting] = useState(false)
   const [review, setReview] = useState(false)
-  const [adding, setAdding] = useState(false)
   const [show, setShow] = useState('')
   const [search, setSearch] = useState('')
 
   const onDate = cls.sessions.filter((s) => s.date === date && s.status !== 'cancelled').sort(byTime)
   const session = onDate.find((s) => s.id === picked) ?? (onDate.length === 1 ? onDate[0] : null)
   const future = date > today()
+  const marked = cls.sessions.filter((s) => s.status !== 'cancelled' && isMarked(s)).sort((a, b) => byTime(b, a))
   const done = session && isMarked(session)
   const editing = session && !future && (!done || correcting)
   const draft = drafts[session?.id] ?? {}
@@ -39,6 +38,7 @@ export default function Take({ cls }) {
   const shown = students.filter((s) => (!show || (show === 'none' ? !marks[s.id] : marks[s.id] === show)) && `${s.name} ${s.register}`.toLowerCase().includes(search.toLowerCase()))
 
   const choose = (nextDate, id = '') => { setDate(nextDate); setPicked(id); setCorrecting(false); setShow(''); setSearch('') }
+  const open = (s, edit) => { choose(s.date, s.id); setCorrecting(edit) }
   const setMarks = (patch) => setDrafts((d) => ({ ...d, [session.id]: { ...d[session.id], ...patch } }))
   const discard = () => { setDrafts((d) => ({ ...d, [session.id]: {} })); setCorrecting(false) }
   const save = () => {
@@ -60,6 +60,7 @@ export default function Take({ cls }) {
 
   return (
     <div className="space-y-3">
+      <div className="grid gap-3 lg:grid-cols-2">
       <Card className="space-y-3">
         <label className="flex flex-wrap items-center gap-3 text-sm font-medium">Attendance date
           <input type="date" value={date} onChange={(e) => e.target.value && choose(e.target.value)} className={`${field} !mt-0 !w-48`} />
@@ -67,7 +68,7 @@ export default function Take({ cls }) {
         {onDate.length > 0 ? (
           <>
             <p className="text-sm font-medium">{session ? 'Session' : 'Choose the session'}</p>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-2">
               {onDate.map((s) => (
                 <li key={s.id}>
                   <button type="button" aria-pressed={session?.id === s.id} onClick={() => choose(date, s.id)} className={`h-full w-full rounded-2xl border border-night/12 p-3 text-left hover:border-night/40 aria-pressed:border-night aria-pressed:ring-1 aria-pressed:ring-night ${ring}`}>
@@ -80,10 +81,32 @@ export default function Take({ cls }) {
             </ul>
           </>
         ) : <p className={note}>No session of this class is on your timetable for {niceDate(date)}.</p>}
-        <button type="button" className={`inline-flex items-center gap-1 ${link}`} onClick={() => setAdding(true)}><Plus size={14} aria-hidden /> Schedule an extra session</button>
       </Card>
 
-      {adding && <SessionForm wrap={Panel} classes={[cls]} initial={{ date }} onClose={() => setAdding(false)} onSaved={(s) => choose(s.date, s.id)} />}
+      <Card className="flex flex-col">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><History size={16} aria-hidden /> Previous attendance <span className="font-normal text-night/55">({marked.length})</span></h3>
+        {marked.length ? (
+          <ul className="mt-3 max-h-64 divide-y divide-night/8 overflow-y-auto">
+            {marked.map((s) => {
+              const total = (code) => Object.values(s.marks).filter((m) => m === code).length
+              return (
+                <li key={s.id} className={`flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm ${session?.id === s.id ? 'bg-night/5' : ''}`}>
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{niceDate(s.date)}</span>
+                    <span className="block text-xs text-night/55">{s.start} to {s.end}, {s.type.toLowerCase()}{s.history?.length ? ', corrected' : ''}</span>
+                    <span className="block text-xs text-night/70 tabular-nums">{total('P')} present, {total('A')} absent, {total('L')} late</span>
+                  </span>
+                  <span className="flex shrink-0 gap-3">
+                    <button type="button" className={link} aria-label={`View attendance for ${niceDate(s.date)} ${s.start}`} onClick={() => open(s, false)}>View</button>
+                    <button type="button" className={link} aria-label={`Edit attendance for ${niceDate(s.date)} ${s.start}`} onClick={() => open(s, true)}>Edit</button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        ) : <p className={`mt-3 ${note}`}>No attendance has been marked for this class yet.</p>}
+      </Card>
+      </div>
 
       {session && future && <Empty>{sessionName(session)} is on {niceDate(session.date)}. Attendance opens on the day.</Empty>}
 

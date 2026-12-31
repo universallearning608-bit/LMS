@@ -20,12 +20,12 @@ const phoneTabs = ['', '/courses', '/assignments', '/timetable']
 const Count = ({ n }) => n > 0 && <span className="absolute -top-2 -right-3 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rotation-2 px-1 text-[10px] leading-none font-bold text-night tabular-nums ring-2 ring-white">{n > 99 ? '99+' : n}<span className="sr-only"> new</span></span>
 /* Every page stays in view, in three groups a student can learn at a glance. */
 const groups = [
-  { label: 'Learn', pages: ['', '/courses', '/course-gallery', '/live-classes', '/diary'] },
+  { label: 'Learn', pages: ['', '/courses', '/course-gallery', '/live-classes', '/diary', '/discussions'] },
   { label: 'Assess', pages: ['/assignments', '/exams', '/results'] },
   { label: 'Campus', pages: ['/timetable', '/attendance', '/announcements', '/fees'] },
 ]
 /* these pages have no heading of their own */
-const untitled = ['/assignments', '/attendance', '/announcements', '/messages', '/certificates', '/fees', '/exams']
+const untitled = ['/discussions', '/assignments', '/attendance', '/announcements', '/messages', '/certificates', '/fees', '/exams']
 
 const Pill = ({ n }) => n > 0 && <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rotation-2 px-1 text-[10px] leading-none font-bold text-night tabular-nums">{n > 99 ? '99+' : n}<span className="sr-only"> new</span></span>
 const round = `relative grid size-10 shrink-0 place-items-center rounded-full hover:bg-night/6 aria-[current=page]:bg-night aria-[current=page]:text-ink ${ring}`
@@ -103,8 +103,8 @@ export default function StudentShell({ portal, base, path, college, children }) 
           <a href={base} aria-label="Home" className={`mr-auto flex min-w-0 items-center gap-2.5 rounded-full lg:mr-0 lg:w-56 ${ring}`}>
             <Logo className="[&>span]:sr-only [&>img]:size-10" />
             <span className="min-w-0 leading-tight">
-              <span className="block font-display text-base font-bold tracking-tight">Learnivora</span>
-              <span className="block truncate text-xs text-night/50">{college.name}</span>
+              <span className="block truncate font-display text-base font-bold tracking-tight">{college.name}</span>
+              <span className="block truncate text-xs text-night/50">Powered by Learnivora</span>
             </span>
           </a>
 

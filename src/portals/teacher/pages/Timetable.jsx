@@ -2,10 +2,10 @@ import { AlertTriangle, CalendarDays, CalendarOff, ChevronLeft, ChevronRight, Pe
 import { useState } from 'react'
 import { Button, Tabs, ring } from '../../../components/portal/ui'
 import CourseCover from '../../student/components/CourseCover'
-import { Empty, FormDrawer, Pick, link, note } from '../components/kit'
+import { Empty, FormDrawer, link, note } from '../components/kit'
 import WeeklyTimetable, { syncWeekly } from '../components/weeklyTimetable'
 import SessionForm, { days, sessionName, shift, weekday } from '../components/sessionForm'
-import { classOption, group } from '../lib/classes'
+import { group } from '../lib/classes'
 import { conflicts, niceDate, today } from '../lib/grades'
 import { confirm } from '../services/notify'
 import { uid, update, updateClass, useData } from '../services/teacherApi'
@@ -42,6 +42,12 @@ export default function Timetable({ cls }) {
 
   const week = days.map((_, i) => shift(monday, i))
 
+  /* the Timetable page is one screen: choose a class, then tap its periods for the week */
+  if (!cls) {
+    const current = classes.find((c) => c.id === picked) ?? classes[0]
+    return current ? <WeeklyTimetable key={current.id} cls={current} classes={classes} onPick={setPicked} /> : <Empty>Create a class first, then set its weekly timetable here.</Empty>
+  }
+
   return (
     <div className="space-y-4">
       {picked && shown[0] && shown[0].status !== 'archived' && <WeeklyTimetable key={picked} cls={shown[0]} />}
@@ -57,7 +63,6 @@ export default function Timetable({ cls }) {
             <p className="text-xs text-night/55">{inRange.length} {inRange.length === 1 ? 'session' : 'sessions'} · <button type="button" className={link} onClick={() => setDate(today())}>Today</button></p>
           </div>
           <Tabs label="View" value={view} onChange={setView} options={[['week', 'Week'], ['day', 'Day']]} />
-          {!cls && <span className="[&>select]:!w-44 [&>select]:!rounded-lg"><Pick label="Class" value={picked} onChange={setPicked} options={[['', 'All classes'], ...classes.map(classOption)]} /></span>}
           <a className={`${action} !h-11 !text-sm`} href="/teacher/calendar"><CalendarDays size={15} aria-hidden /> Calendar view</a>
           <Button className="h-11 !rounded-lg" disabled={!classes.length} onClick={() => setPanel({ type: 'session' })}><Plus size={16} aria-hidden /> Add extra session</Button>
         </div>
@@ -140,13 +145,6 @@ export default function Timetable({ cls }) {
       })}
 
       <div className="grid items-start gap-4 pt-2 lg:grid-cols-2">
-        {!picked && classes.length > 0 && (
-          <section className={`${panelBox} p-5`}>
-            <h3 className="font-display font-bold">Weekly timetable</h3>
-            <p className={`mb-3 ${note}`}>Choose a class to set its fixed days and times.</p>
-            <span className="[&>select]:!w-full [&>select]:!max-w-none [&>select]:!rounded-lg"><Pick label="Class to set up" value="" onChange={setPicked} options={[['', 'Choose a class'], ...classes.map(classOption)]} /></span>
-          </section>
-        )}
         <section className={`${panelBox} p-5`}>
           <div className="mb-2 flex items-center justify-between gap-3">
             <div><h3 className="font-display font-bold">Holidays</h3><p className={note}>The weekly timetable skips these dates.</p></div>

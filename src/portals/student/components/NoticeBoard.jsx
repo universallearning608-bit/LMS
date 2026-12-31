@@ -10,10 +10,10 @@ const weight = (r) => (r.read ? 0 : 1) * 10 + ({ Urgent: 2, Important: 1 }[r.p.p
 export default function NoticeBoard() {
   const { list, unread } = useMyAnnouncements()
   if (!list.length) return null
-  const top = [...list].sort((a, b) => weight(b) - weight(a)).slice(0, 3)
+  const top = [...list].sort((a, b) => weight(b) - weight(a)).slice(0, 4)
   const [first, ...rest] = top
   return (
-    <section aria-label="Announcements" className="rounded-2xl border border-night/8 bg-white p-5 shadow-sm shadow-night/5">
+    <section aria-label="Announcements" className="rounded-3xl border border-night/6 bg-white p-5 shadow-[0_1px_2px_rgb(21_22_26/0.04),0_12px_32px_-16px_rgb(21_22_26/0.12)]">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-base font-bold tracking-tight">Announcements{unread.length > 0 && <span className="ml-2 text-xs font-medium text-night/45">{unread.length} unread</span>}</h2>
         <a href="/student/announcements" className={`text-xs text-night/55 hover:text-night ${ring}`}>See all</a>

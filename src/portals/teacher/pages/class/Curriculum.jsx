@@ -50,7 +50,7 @@ export default function Curriculum({ cls, open }) {
   const materials = () => {
     let added = 0
     updateClass(cls.id, (c) => { added = syncModules(c, shown) })
-    toast(added ? `Added ${added} hidden module${added > 1 ? 's' : ''} to Course materials` : 'Every unit already has a module')
+    toast(added ? `Added ${added} hidden module${added > 1 ? 's' : ''} to Class content` : 'Every unit already has a module')
   }
 
   return (

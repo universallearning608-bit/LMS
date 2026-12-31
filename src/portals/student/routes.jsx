@@ -1,4 +1,4 @@
-import { BookOpen, CalendarCheck, CalendarDays, ChartColumn, ClipboardPen, FileText, House, Megaphone, MessageCircle, NotebookPen, Store, Video, Wallet } from 'lucide-react'
+import { BookOpen, CalendarCheck, CalendarDays, ChartColumn, ClipboardPen, FileText, House, Megaphone, MessageCircle, MessagesSquare, NotebookPen, Store, Video, Wallet } from 'lucide-react'
 import StudentShell from './components/StudentShell'
 import Announcements from './pages/Announcements'
 import Assignments from './pages/Assignments'
@@ -7,6 +7,7 @@ import Certificates from './pages/Certificates'
 import CourseGallery from './pages/CourseGallery'
 import Courses from './pages/Courses'
 import Diary from './pages/Diary'
+import Discussions from './pages/Discussions'
 import Exams from './pages/Exams'
 import Fees from './pages/Fees'
 import Home from './pages/Home'
@@ -26,6 +27,7 @@ export default {
     { path: '/assignments', label: 'Assignments', icon: FileText },
     { path: '/course-gallery', label: 'Gallery', icon: Store },
     { path: '/diary', label: 'Class diary', icon: NotebookPen },
+    { path: '/discussions', label: 'Discussions', icon: MessagesSquare },
     { path: '/live-classes', label: 'Live classes', icon: Video },
     { path: '/timetable', label: 'Timetable', icon: CalendarDays },
     { path: '/exams', label: 'Exams', icon: ClipboardPen },
@@ -36,7 +38,7 @@ export default {
     { path: '/fees', label: 'Fees', icon: Wallet },
   ],
   pages: {
-    '': Home, '/courses': Courses, '/course-gallery': CourseGallery, '/curriculum': Courses, '/diary': Diary, '/live-classes': LiveClasses, '/timetable': Timetable, '/assignments': Assignments, '/exams': Exams,
+    '': Home, '/courses': Courses, '/course-gallery': CourseGallery, '/curriculum': Courses, '/diary': Diary, '/discussions': Discussions, '/live-classes': LiveClasses, '/timetable': Timetable, '/assignments': Assignments, '/exams': Exams,
     '/attendance': Attendance, '/results': Results, '/announcements': Announcements, '/messages': Messages, '/fees': Fees,
     '/certificates': Certificates, '/profile': Profile,
   },

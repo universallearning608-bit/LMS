@@ -29,7 +29,7 @@ export default function UseInCourse({ resources, title, classes, onClose }) {
       {!cls ? <p className={note}>Create a class first.</p> : done ? (
         <div className="space-y-4">
           <p className="text-sm">Added as drafts to {classTitle(cls)}. Students see them only after you publish them there.</p>
-          <a className={link} href={`/teacher/materials?class=${classId}`}>Open its course materials</a>
+          <a className={link} href={`/teacher/materials?class=${classId}`}>Open its class content</a>
         </div>
       ) : (
         <div className="space-y-4">

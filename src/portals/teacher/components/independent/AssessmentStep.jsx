@@ -54,7 +54,7 @@ function Editor({ content, a, change, close }) {
   const questions = (list) => change({ questions: list })
   const toBank = (q) => {
     const type = q.type === 'short' || q.type === 'long' ? 'written' : q.type
-    update((s) => { s.bank = [{ id: uid(), subject: content.title || 'Independent course', topic: a.title || 'Course question', level: 'Medium', type, text: q.text, marks: q.marks, options: q.options, answer: q.answer }, ...s.bank] })
+    update((s) => { s.bank = [{ id: uid(), subject: content.title || 'Self-paced course', topic: a.title || 'Course question', level: 'Medium', type, text: q.text, marks: q.marks, options: q.options, answer: q.answer }, ...s.bank] })
     toast('Saved to your question bank')
   }
   const problem = assessmentProblem(a)

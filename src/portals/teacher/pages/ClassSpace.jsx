@@ -19,7 +19,7 @@ import Performance from './class/Performance'
 import Settings from './class/Settings'
 
 const tabs = [
-  ['overview', 'Overview', Overview], ['curriculum', 'Curriculum', Curriculum], ['timetable', 'Timetable', Timetable], ['materials', 'Course materials', Content], ['assignments', 'Assignments', Assignments],
+  ['overview', 'Overview', Overview], ['curriculum', 'Curriculum', Curriculum], ['timetable', 'Timetable', Timetable], ['materials', 'Class content', Content], ['assignments', 'Assignments', Assignments],
   ['assessments', 'Quizzes and exams', Exams], ['attendance', 'Attendance', Attendance], ['announcements', 'Announcements', Announcements],
   ['forum', 'Discussion forum', Discussion], ['performance', 'Grades and performance', Performance], ['settings', 'Class settings', Settings],
 ]
