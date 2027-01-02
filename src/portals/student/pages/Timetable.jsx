@@ -10,7 +10,7 @@ import { student } from '../data'
 import { educatorOf, useMyClasses } from '../services/learning'
 
 const ART = ['tree', 'database', 'chip', 'globe', 'solids', 'browser', 'speech'] // keys of CourseCover colours
-const names = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' }
+const names = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' }
 const minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 const clock = (t) => { const [h, m] = t.split(':'); return `${h % 12 || 12}:${m}` }
 const half = (t) => (minutes(t) < 720 ? 'AM' : 'PM')
