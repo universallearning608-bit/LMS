@@ -23,7 +23,7 @@ Needs Node 20.19+ or 22.12+.
   parent reports, multi-factor admin sign-in, the audit log and server-marked quizzes.
 - Status colours in `index.css` are placeholders until design.md finalises them.
 - The hero card and dashboard figures are sample data.
-- `/login` and `/login/shibhi` show a demo sign-in page. It is not connected to any server.
+- `/login` and `/login/shibhi` show the sign-in page. Without the Supabase settings (see Server below) it is a demo.
   Colleges are listed in `src/auth/colleges.js`; confirm the colour, logo and email domain there.
 - Add a privacy notice before collecting demo requests.
 
@@ -132,3 +132,22 @@ Self-contained courses that are not tied to a class or section (frontend only, s
 - **One question store.** `data.bank` is the Question Repository here and the Question bank under Quizzes and exams (`/teacher/questions` shows the same screen). Examinations take their own copy of each question.
 - **Where things live.** Rules in `src/contentbank/model.js`, actions in `portals/teacher/services/contentBank.js`, records in the faculty store (`resources`, `folders`, `collections`, `bank`), uploaded files in IndexedDB.
 - **For the backend.** Ownership, sharing, institution isolation and storage limits are only applied on screen; a server must enforce them. Colleagues (`educators` in `tenant.js`) and their shared material are sample data.
+
+## Server (Supabase)
+
+Without settings the portals run as a demo on sample data in the browser. With `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`, people sign in with their email and each role only opens its own portal.
+
+On the server so far: sign-in, classes, class codes, joining and requests, who is on the roll, curriculum, the weekly timetable with its dated sessions, holidays, class content with uploaded files, and what each student has opened, finished or answered. Attendance, assignments, exams, announcements, diary, messages and the content bank's own list are still kept in the browser.
+
+Uploaded files go to the private `lms-files` bucket. A student can open a file only once it is part of something published in their class. The free Supabase plan limits total storage.
+
+Set up a project:
+
+1. Run the files in `supabase/migrations/` in the SQL editor, in name order, once each. They only add objects named `lms_`.
+2. Turn off public sign-up in the Authentication settings. Accounts are made by the college.
+3. For testing, add users under Authentication > Users, then run `supabase/test_accounts.sql`.
+4. Copy `.env.example` to `.env.local` and fill in the two Supabase values. Never use the service_role or secret key.
+
+One project serves many colleges. Every table has a `college_id`, foreign keys include it so two colleges' records cannot be linked, and the functions take the college from the signed-in account, never from the browser. Keep to this in new tables. A register number only has to be unique within its college. To add a college, insert a row in `lms_colleges` and an entry in `src/auth/colleges.js`.
+
+The browser cannot read or write the tables. It calls the `lms_` functions at the end of the migration, which check who is asking. `src/server/` holds the browser side: `client.js` (connection), `session.js` (sign-in), `classes.js` (saving and refreshing classes).

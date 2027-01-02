@@ -33,7 +33,7 @@ function DoneRow({ done, label, onDone }) {
 
 function FileLink({ item, file, onUse }) {
   if (!item.fileId) return null
-  if (file.missing) return <p className="text-sm text-night/55">{item.name} is not stored in this browser.</p>
+  if (file.missing) return <p className="text-sm text-night/55">{item.name} could not be opened.</p>
   return (
     <a href={file.url || undefined} download={item.name} onClick={onUse} className="inline-flex h-10 items-center gap-2 rounded-full border border-night/12 bg-white px-5 text-sm font-medium hover:border-night/35">
       <Download size={15} aria-hidden /> {item.name}
@@ -98,7 +98,7 @@ function Video({ item, value, onSave, files }) {
                 </div>
               </div>
             ) : item.url ? <p className="grid size-full place-items-center p-6 text-center text-sm"><a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 underline">Open the video <ExternalLink size={15} aria-hidden /></a></p>
-              : <p className="grid size-full place-items-center p-6 text-sm text-ink/60">{file.missing ? 'This recording is not stored in this browser.' : 'No recording yet.'}</p>}
+              : <p className="grid size-full place-items-center p-6 text-sm text-ink/60">{file.missing ? 'This recording could not be opened.' : 'No recording yet.'}</p>}
       </div>
       {item.description && <p className="text-sm whitespace-pre-wrap text-night/70">{item.description}</p>}
       {item.chapters.length > 0 && (
@@ -154,7 +154,7 @@ function Discussion({ item, value, onSave, peers = [] }) {
       {item.kind !== 'reflection' && peers.length > 0 && (
         <div>
           <h4 className="mb-1 text-sm font-semibold">From the class</h4>
-          <ul className="divide-y divide-night/8">{peers.map((p) => <li key={p.name} className="py-3 text-sm"><span className="font-semibold">{p.name}</span><p className="whitespace-pre-wrap text-night/70">{p.text}</p></li>)}</ul>
+          <ul className="divide-y divide-night/8">{peers.map((p, i) => <li key={i} className="py-3 text-sm"><span className="font-semibold">{p.name}</span><p className="whitespace-pre-wrap text-night/70">{p.text}</p></li>)}</ul>
         </div>
       )}
     </div>

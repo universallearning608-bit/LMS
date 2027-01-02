@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import CourseWall from '../../landing/CourseWall'
 import Logo from '../../landing/Logo'
 import Notch from '../../landing/Notch'
+import { server } from '../../server/client'
+import { signIn } from '../../server/session'
 
 /*
- * Demo sign-in page, in the landing page's frame. Nothing typed here is sent or stored.
- * Connect submit() to the auth service when it exists.
+ * Sign-in page, in the landing page's frame. With a server it signs people in by email and opens their portal.
+ * Without one (see server/client.js) it is a demo: nothing typed here is sent or stored.
  */
 const field =
   'mt-2 h-12 w-full rounded-full border border-white/12 bg-white/6 px-5 text-base text-ink placeholder:text-ink/35 ' +
@@ -43,15 +45,25 @@ export default function LoginPage({ college }) {
     document.title = `Sign in: ${college.name}`
   }, [college])
 
-  const idError = !id.trim() ? 'Enter your register number, staff ID or college email.' : ''
+  const [busy, setBusy] = useState(false)
+
+  const idError = server
+    ? (/^\S+@\S+\.\S+$/.test(id.trim()) ? '' : 'Enter your college email.')
+    : !id.trim() ? 'Enter your register number, staff ID or college email.' : ''
   const passwordError = !password ? 'Enter your password.' : ''
   const valid = !idError && !passwordError
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    if (!valid) return
+    if (!valid || busy) return
     setPassword('')
     setLeft({})
+    if (server) {
+      setBusy(true)
+      setNotice('')
+      try { await signIn(id.trim(), password) } catch (e) { setNotice(e.message); setBusy(false) }
+      return
+    }
     setNotice('This is a demo page, so sign-in is not connected yet.')
   }
 
@@ -90,7 +102,7 @@ export default function LoginPage({ college }) {
             <h2 className="font-display text-2xl">Sign in</h2>
 
             <form noValidate onSubmit={submit} className="mt-5">
-              <label htmlFor="id" className="block text-sm text-ink/80">Register number, staff ID or email</label>
+              <label htmlFor="id" className="block text-sm text-ink/80">{server ? 'College email' : 'Register number, staff ID or email'}</label>
               <input
                 id="id"
                 type="text"
@@ -137,22 +149,24 @@ export default function LoginPage({ college }) {
               </div>
               {error('password', passwordError)}
 
-              <label className="mt-4 flex items-center gap-2.5 text-sm text-ink/70">
-                <input type="checkbox" className="size-4 accent-(--college)" />
-                Keep me signed in on this device
-              </label>
+              {!server && (
+                <label className="mt-4 flex items-center gap-2.5 text-sm text-ink/70">
+                  <input type="checkbox" className="size-4 accent-(--college)" />
+                  Keep me signed in on this device
+                </label>
+              )}
 
               <button
                 type="submit"
-                disabled={!valid}
+                disabled={!valid || busy}
                 className={`glass glass-mint mt-5 inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full text-[15px] font-semibold disabled:pointer-events-none disabled:opacity-45 ${ring}`}
               >
-                Sign in <ArrowRight size={17} className="glass-arrow" aria-hidden />
+                {busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={17} className="glass-arrow" aria-hidden />
               </button>
               <p role="status" className="text-sm text-ink/70 not-empty:mt-4">{notice}</p>
             </form>
 
-            <div className="mt-5 border-t border-white/10 pt-4">
+            {!server && <div className="mt-5 border-t border-white/10 pt-4">
               <p className="text-center text-sm text-ink/55">Demo logins</p>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {demoLogins.map(({ label, href, icon: Icon }) => (
@@ -161,7 +175,7 @@ export default function LoginPage({ college }) {
                   </a>
                 ))}
               </div>
-            </div>
+            </div>}
 
             <p className="mt-5 border-t border-white/10 pt-4 text-center text-sm text-ink/55">
               Can’t sign in? Contact your college’s IT help desk.

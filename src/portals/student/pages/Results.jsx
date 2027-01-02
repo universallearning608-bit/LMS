@@ -2,7 +2,7 @@
    Laid out as a report card: the whole picture, a statement of marks, then the chosen subject's marksheet. */
 import { Clock, Download, GraduationCap, MessageSquareText, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
-import { colleges, defaultCollege } from '../../../auth/colleges'
+import { tenant } from '../../teacher/services/tenant'
 import { RubricView } from '../../../components/grading/Rubric'
 import { uid } from '../../../content/model'
 import { csv, download } from '../../teacher/lib/office'
@@ -61,7 +61,7 @@ export default function Results() {
   const percent = pct(got, outOf)
   const [picked, setPicked] = useState('')
   const chosen = rows.find((r) => r.c.id === picked) ?? rows[0]
-  const college = colleges[defaultCollege].name
+  const college = tenant.name
   const select = (id) => {
     setPicked(id)
     requestAnimationFrame(() => document.getElementById(`result-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))

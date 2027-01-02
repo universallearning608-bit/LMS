@@ -2,6 +2,7 @@ import { Check, Download, Landmark, CreditCard, ShieldCheck, Smartphone } from '
 import { useEffect, useState } from 'react'
 import { Button, ring } from '../components/ui'
 import { fees, student } from '../data'
+import { tenant } from '../../teacher/services/tenant'
 
 const rupees = (n) => `₹${n.toLocaleString('en-IN')}`
 const methods = [
@@ -28,7 +29,7 @@ function Step({ n, title, done, dark, className = '', children }) {
 
 /* plain text copy of a payment, clearly marked as a sample */
 function download([title, amount, date]) {
-  const text = `SAMPLE RECEIPT (demo, not proof of payment)\nShibhi College\n${student.name}, ${student.register}\n${title}\n${rupees(amount)}\nDate: ${date}\n`
+  const text = `SAMPLE RECEIPT (demo, not proof of payment)\n${tenant.name}\n${student.name}, ${student.register}\n${title}\n${rupees(amount)}\nDate: ${date}\n`
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
   link.download = `${title.replaceAll(' ', '-')}-sample-receipt.txt`

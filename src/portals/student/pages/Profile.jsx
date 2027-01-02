@@ -2,6 +2,7 @@ import { Check, Eye, EyeOff, GraduationCap, Mail, Phone, UserRound } from 'lucid
 import { useState } from 'react'
 import { Button, ring } from '../components/ui'
 import { courses, sgpa, student } from '../data'
+import { tenant } from '../../teacher/services/tenant'
 
 const card = 'rounded-3xl border border-night/8 bg-white p-5'
 const title = 'font-display text-base font-bold tracking-tight'
@@ -13,7 +14,7 @@ function Identity() {
   return (
     <section aria-label="Student ID" className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-night p-6 text-ink lg:col-span-4">
       <div aria-hidden className="absolute -top-32 -left-24 -z-10 size-96 rounded-full bg-[radial-gradient(closest-side,rgb(111_240_189/0.32),transparent)]" />
-      <p className="flex justify-between gap-3 text-xs text-ink/60"><span>Shibhi College</span><span>Student ID</span></p>
+      <p className="flex justify-between gap-3 text-xs text-ink/60"><span>{tenant.name}</span><span>Student ID</span></p>
       <div className="mt-6 flex flex-col items-center text-center">
         <span aria-hidden className="grid size-24 place-items-center rounded-full bg-mint font-display text-3xl font-bold text-night ring-8 ring-white/8">{student.initials}</span>
         <h2 className="mt-5 font-display text-2xl font-bold tracking-tight">{student.name}</h2>

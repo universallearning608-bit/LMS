@@ -85,7 +85,14 @@ export default function ClassManagement() {
       <Stats items={[['Active classes', classes.filter((c) => phase(c) === 'active').length], ['Upcoming classes', classes.filter((c) => phase(c) === 'upcoming').length], ['Archived classes', classes.length - open.length], ['Enrolled students', open.reduce((n, c) => n + active(c).length, 0)], ['Seats available', open.reduce((n, c) => n + Math.max(0, seatsLeft(c)), 0)]]} />
       {fresh && (
         <Card className="mt-3">
-          <p role="status" className="text-sm"><strong>{classTitle(fresh)}</strong> is created. <a className={link} href={`/teacher/students?class=${fresh.id}`}>Add its students in Student management</a></p>
+          <p role="status" className="text-sm"><strong>{classTitle(fresh)}</strong> is created.</p>
+          {fresh.selfEnrol && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="text-sm">Class code <strong className="ml-1 font-mono text-2xl tracking-widest">{fresh.joinCode}</strong></span>
+              <Button variant="light" onClick={() => navigator.clipboard.writeText(fresh.joinCode).then(() => toast('Code copied'), () => toast('Copying is blocked here. Select the code instead.', 'bad'))}>Copy code</Button>
+            </div>
+          )}
+          <p className={`mt-2 ${note}`}>{fresh.selfEnrol && (fresh.status === 'published' ? 'Students enter this code under Join a class. ' : 'The code works once you publish the class. ')}<a className={link} href={`/teacher/students?class=${fresh.id}`}>Joining options and students</a></p>
         </Card>
       )}
       <div className="my-4"><Tabs label="Which classes" value={tab} onChange={(t) => { setTab(t); setPanel(null) }} options={[['active', 'Active'], ['upcoming', 'Upcoming'], ['archived', 'Archived']]} /></div>

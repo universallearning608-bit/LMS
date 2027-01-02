@@ -21,7 +21,7 @@ export function FileField({ cls, item, set, accept, label }) {
     if (file.size > cls.maxFileMB * 1048576) return setError(`The limit is ${cls.maxFileMB} MB for one file.`)
     if (usedBytes(cls) + file.size > cls.storageMB * 1048576) return setError('This class does not have enough storage left.')
     setBusy(true)
-    try { set(await saveFile(file)) } catch { setError('This browser could not store the file.') }
+    try { set(await saveFile(file)) } catch { setError('The file could not be saved. Check your connection and try again.') }
     setBusy(false)
   }
   return (

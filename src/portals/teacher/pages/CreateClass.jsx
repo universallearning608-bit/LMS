@@ -51,6 +51,7 @@ export default function CreateClass() {
   const { classes, holidays } = useData()
   const [form, setForm] = useState(restore)
   const [touched, setTouched] = useState({})
+  const [saving, setSaving] = useState(false)
   const { step, details, doc } = form
   const patch = (p) => setForm((f) => ({ ...f, ...p }))
   const setDoc = (change) => setForm((f) => { const next = structuredClone(f.doc); change(next); return { ...f, doc: next } })
@@ -64,7 +65,8 @@ export default function CreateClass() {
 
   const leave = () => { sessionStorage.removeItem(STORE); window.location.href = '/teacher/classes' }
 
-  const create = (status) => {
+  const create = async (status) => {
+    if (saving) return
     const { subject, code, academicYear, section, semester, capacity, name, classroom, days: taught, period, ...rest } = details
     const cls = blankClass({ ...rest, campus: tenant.campuses[0], subject: subject.trim(), name: name.trim() || className(details), code: code.trim(), academicYear: academicYear.trim(), section: section.trim(), semester: String(Number(semester)), capacity: Number(capacity), expected: Number(capacity), classroom: classroom.trim() }, classes.length)
     const source = classes.find((c) => c.id === form.from)
@@ -84,7 +86,10 @@ export default function CreateClass() {
       syncModules(cls, doc)
     }
     cls.log = [{ at: new Date().toISOString(), text: 'Class created' }]
-    update((s) => { s.classes.push(cls) })
+    setSaving(true)
+    const saved = await update((s) => { s.classes.push(cls) })
+    setSaving(false)
+    if (!saved) return // the form is still filled in, to try again
     toast(`${classTitle(cls)} created${status === 'published' ? ' and published' : ' as a draft'}`)
     sessionStorage.removeItem(STORE)
     window.location.href = `/teacher/class-management?created=${cls.id}`
@@ -228,8 +233,8 @@ export default function CreateClass() {
         {step < 2
           ? <Button disabled={!stepOk[step]} onClick={() => go(step + 1)}>Next: {STEPS[step + 1]} <ArrowRight size={15} aria-hidden /></Button>
           : <div className="flex flex-wrap gap-2">
-              <Button variant="light" disabled={!reach(2)} onClick={() => create('draft')}>Create as draft</Button>
-              <Button disabled={!reach(2)} onClick={() => create('published')}>Create and publish</Button>
+              <Button variant="light" disabled={saving || !reach(2)} onClick={() => create('draft')}>Create as draft</Button>
+              <Button disabled={saving || !reach(2)} onClick={() => create('published')}>{saving ? 'Saving…' : 'Create and publish'}</Button>
             </div>}
       </div>
     </div>

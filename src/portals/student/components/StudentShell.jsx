@@ -10,7 +10,7 @@ import { useMyMessages } from './myMessages'
 import { classLink, useMyClasses } from '../services/learning'
 import { canSee } from '../../../courses/model'
 import { useCourses } from '../../../courses/store'
-import { defaultCollege } from '../../../auth/colleges'
+import { tenant } from '../../teacher/services/tenant'
 import { preview } from '../../../messaging/model'
 import Backdrop from './Backdrop'
 import { Drawer, ring } from './ui'
@@ -40,7 +40,7 @@ function JumpTo({ base, portal, classes, onClose }) {
   const all = [
     ...portal.nav.map((n) => ({ href: base + n.path, title: n.label, kind: 'Page' })),
     ...classes.map(({ cls }) => ({ href: classLink(cls, 'overview'), title: cls.subject, kind: 'Class' })),
-    ...courses.filter((c) => canSee(c, defaultCollege)).map((c) => ({ href: `${base}/course-gallery?course=${c.id}`, title: c.live.title, kind: 'Course' })),
+    ...courses.filter((c) => canSee(c, tenant.id)).map((c) => ({ href: `${base}/course-gallery?course=${c.id}`, title: c.live.title, kind: 'Course' })),
   ]
   const found = all.filter((x) => `${x.title} ${x.kind}`.toLowerCase().includes(text.trim().toLowerCase())).slice(0, 8)
   return (

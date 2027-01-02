@@ -107,7 +107,8 @@ function Item({ cls, sid, row, all, open }) {
   })
   useEffect(() => { save({}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const next = all[all.indexOf(row) + 1]
-  const peers = item.type === 'discussion' && item.kind !== 'reflection'
+  /* with a server, a student's copy of the class holds no classmates: their replies come separately */
+  const peers = cls.peers ? cls.peers[item.id] ?? [] : item.type === 'discussion' && item.kind !== 'reflection'
     ? cls.students.filter((s) => s.id !== sid && cls.progress?.[s.id]?.[item.id]?.response).map((s) => ({ name: s.name, text: cls.progress[s.id][item.id].response }))
     : []
 

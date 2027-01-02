@@ -1,15 +1,19 @@
-/* Where the faculty portal keeps its data. There is no server yet: records are saved in this browser
-   (localStorage) and uploaded files in IndexedDB. Swap these functions for API calls later. */
+/* Where the faculty portal keeps its data. Records are saved in this browser (localStorage) and uploaded files
+   in IndexedDB. For a signed-in person, much of it also lives on the server: see src/server/classes.js and files.js. */
 import { useSyncExternalStore } from 'react'
 import { overdue, settle } from '../../../assessments/model'
 import { copyDoc, reusable } from '../../../curriculum/model'
+import { account } from '../../../server/client'
+import { online, saveChanges, startClasses } from '../../../server/classes'
+import { fetchFile, filesOnServer, isServerFile, removeFile, upload } from '../../../server/files'
 import { examResult, gradeItems, moderationFor } from '../lib/grades'
 import { toast } from './notify'
 import { seed } from './seed'
-import { faculty, tenant } from './tenant'
-import { upgrade } from './upgrade'
+import { educators, faculty, tenant } from './tenant'
+import { VERSION, upgrade } from './upgrade'
 
-const KEY = 'learnivora-faculty-v1'
+/* each signed-in person has their own copy; the demo keeps the old one */
+const KEY = account.id ? `learnivora-faculty-v1:${account.id}` : 'learnivora-faculty-v1'
 let state = load()
 const listeners = new Set()
 
@@ -25,15 +29,58 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(KEY))
     if (saved?.classes) return upgrade(saved)
   } catch { /* unreadable or blocked storage: start from the sample */ }
-  return upgrade(seed())
+  return upgrade(account.id ? empty() : seed())
 }
+
+/* A real account starts with nothing in it. The numbers are the steps of upgrade.js that only add samples. */
+function empty() {
+  return {
+    version: VERSION, classes: [], bank: [], threads: {}, holidays: [], me: {}, leaves: [], templates: [], folders: [], resources: [], collections: [], rubrics: [],
+    profile: { phone: '', office: '', prefs: { submissions: true, queries: true, attendance: true, digest: false } },
+    lms: 1, assess: 1, noTests: 1, tasks: 1, att: 1, ann: 1, chat: 1, curr: 1, obe: 1, teach: 1, cbank: 1, grading: 1, demo5: 2,
+  }
+}
+
+/* The server's classes, with what this browser still keeps for each of them. */
+function takeClasses(list, { classes: teaching, holidays }) {
+  const people = new Map([...educators, ...list.map((c) => c.educator).filter((e) => e && e.id !== faculty.id)].map((e) => [e.id, e]))
+  educators.splice(0, educators.length, ...people.values())
+  const classes = list.map(({ educator, ...c }) => {
+    const old = state.classes.find((x) => x.id === c.id) ?? blankClass({}, 0)
+    const here = new Set(c.students.map((s) => s.register.toLowerCase()))
+    return {
+      ...old, ...c, ...taught(teaching.find((t) => t.id === c.id), old),
+      rules: { ...old.rules, ...c.rules },
+      students: [
+        ...c.students.map((s) => ({ ...old.students.find((x) => x.id === s.id), ...s })),
+        ...old.students.filter((s) => !here.has(s.register.toLowerCase())),
+      ],
+    }
+  })
+  put({ ...state, classes, ...(account.role === 'teacher' && { holidays }) })
+}
+/* schedule and content from the server; attendance marks are still this browser's */
+function taught(t, old) {
+  if (!t) return {}
+  const marks = new Map(old.sessions.map((s) => [s.id, s.marks]))
+  const sessions = t.sessions.map((s) => ({ seriesId: '', title: '', notes: '', recording: '', substitute: '', room: '', link: '', ...s, marks: marks.get(s.id) ?? {} }))
+  return { ...t, sessions, modules: t.modules.map((m) => ({ topics: [], requires: '', ...m })) }
+}
+export const startData = () => startClasses(takeClasses)
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 export const joinCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
 
+/* Resolves to false when the server refused the change, which is then undone. */
 export function update(change) {
+  const before = state
   const next = structuredClone(state)
   change(next)
+  put(next)
+  return saveChanges(before, next)
+}
+
+function put(next) {
   state = next
   let saved = true
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { saved = false }
@@ -69,7 +116,7 @@ function record(cls, before, reason) {
 
 /* change one class and note it in that class's activity log. `reason` is kept with any mark that changes. */
 export function updateClass(id, change, note, reason) {
-  update((s) => {
+  return update((s) => {
     const cls = s.classes.find((c) => c.id === id)
     const before = markSheet(cls)
     change(cls, s)
@@ -85,7 +132,8 @@ let view = null
 function scoped() {
   if (seen !== state) {
     seen = state
-    view = { ...state, classes: state.classes.filter((c) => c.institutionId === tenant.id && c.facultyId === faculty.id) }
+    /* the server only sends a person their own classes */
+    view = online() ? state : { ...state, classes: state.classes.filter((c) => c.institutionId === tenant.id && c.facultyId === faculty.id) }
   }
   return view
 }
@@ -112,7 +160,7 @@ export function blankClass(details, count) {
     campus: '', department: '', programme: '', year: 'First Year', semester: '', section: '',
     academicYear: tenant.academicYear, description: '', capacity: 60, expected: 60,
     ...details,
-    id: uid(), institutionId: tenant.id, facultyId: faculty.id, status: 'draft', joinCode: joinCode(), selfEnrol: false, tone: tones[count % tones.length],
+    id: uid(), institutionId: tenant.id, facultyId: faculty.id, status: 'draft', joinCode: joinCode(), selfEnrol: true, tone: tones[count % tones.length],
     storageMB: 500, maxFileMB: 25,
     rules: { shortage: 75, pass: 50, weights: { assignment: 40, exam: 60, attendance: 0 }, released: false },
     students: [], modules: [], progress: {}, sessions: [], assignments: [], exams: [], posts: [], reviews: [], moderation: {}, adjust: {}, history: [], log: [],
@@ -148,12 +196,12 @@ function store(mode, run) {
   })
 }
 export async function saveFile(file) {
-  const id = uid()
-  await store('readwrite', (s) => s.put(file, id))
+  const id = filesOnServer() ? await upload(file) : uid()
+  if (!isServerFile(id)) await store('readwrite', (s) => s.put(file, id))
   return { fileId: id, name: file.name, size: file.size }
 }
-export const readFile = (id) => store('readonly', (s) => s.get(id))
+export const readFile = (id) => (isServerFile(id) ? fetchFile(id) : store('readonly', (s) => s.get(id)))
 
-export const deleteFile = (id) => store('readwrite', (s) => s.delete(id))
+export const deleteFile = (id) => (isServerFile(id) ? removeFile(id) : store('readwrite', (s) => s.delete(id)))
 
 export const usedBytes = (cls) => cls.modules.flatMap((m) => m.items).reduce((n, i) => n + (i.size ?? 0), 0)

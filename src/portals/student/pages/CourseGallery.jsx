@@ -2,7 +2,7 @@
 import { ArrowLeft, ArrowRight, Bookmark, Play, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Card, Progress, Tabs, ring, tones } from '../../../components/portal/ui'
-import { colleges, defaultCollege } from '../../../auth/colleges'
+import { tenant } from '../../teacher/services/tenant'
 import Detail from '../../../courses/Detail'
 import Player from '../../../courses/Player'
 import { CATEGORIES, LANGUAGES, LEVELS, accessProblem, canSee, isComplete, length, lessonsOf, minutesOf, progressOf, uid } from '../../../courses/model'
@@ -10,7 +10,7 @@ import { update, useCourses } from '../../../courses/store'
 import { priceOf } from '../../../courses/ui'
 import { student } from '../data'
 
-const me = { id: student.register, name: student.name, institutionId: defaultCollege, institution: colleges[defaultCollege].name }
+const me = { id: student.register, name: student.name, institutionId: tenant.id, institution: tenant.name }
 const read = () => Object.fromEntries(new URLSearchParams(window.location.search))
 const select = `h-11 rounded-full border border-night/8 bg-white px-4 text-sm transition-colors duration-200 hover:border-night/30 ${ring}`
 

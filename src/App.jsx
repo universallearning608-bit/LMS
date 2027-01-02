@@ -1,5 +1,6 @@
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { colleges, defaultCollege } from './auth/colleges'
+import { tenant } from './portals/teacher/services/tenant'
 import LoginPage from './auth/pages/LoginPage'
 import DashboardLayout from './components/layout/DashboardLayout'
 import LandingPage from './landing/LandingPage'
@@ -24,7 +25,7 @@ export default function App() {
     const Layout = portal.layout ?? DashboardLayout
     const known = portal.nav.some((item) => item.path === path)
     return (
-      <Layout portal={portal} base={`/${role}`} path={path} college={colleges[defaultCollege]}>
+      <Layout portal={portal} base={`/${role}`} path={path} college={tenant}>
         {Page ? <Page /> : <p className="rounded-2xl border border-white/10 bg-night p-5 text-sm text-ink/65">{known ? 'This page is not built yet.' : 'There is no page at this address.'}</p>}
       </Layout>
     )

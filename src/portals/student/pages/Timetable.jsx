@@ -1,11 +1,11 @@
-import { CalendarClock, FlaskConical, MapPin, Utensils, Video } from 'lucide-react'
+import { CalendarClock, ChevronLeft, ChevronRight, FlaskConical, MapPin, Utensils, Video } from 'lucide-react'
 import { useState } from 'react'
 import { days, shift, weekday } from '../../teacher/components/sessionForm'
-import { today as todayDate } from '../../teacher/lib/grades'
+import { niceDate, today as todayDate } from '../../teacher/lib/grades'
 import { useData } from '../../teacher/services/teacherApi'
 import { tenant } from '../../teacher/services/tenant'
 import { colours } from '../components/CourseCover'
-import { Tabs } from '../components/ui'
+import { Tabs, ring } from '../components/ui'
 import { student } from '../data'
 import { educatorOf, useMyClasses } from '../services/learning'
 
@@ -20,18 +20,25 @@ const length = (p) => {
   return [total >= 60 && `${Math.floor(total / 60)} hr`, total % 60 && `${total % 60} min`].filter(Boolean).join(' ')
 }
 
-/* The student's week: the fixed days and periods each teacher saved for the class. A class without them
-   shows the sessions dated this week. */
-function useWeek() {
+const mondayOf = (date) => shift(date, -((new Date(`${date}T12:00`).getDay() + 6) % 7))
+
+/* The student's classes on the given dates, as the teachers have them: with cancelled, moved and extra ones.
+   A class that only has a weekly pattern and no dated sessions shows the pattern. */
+function useSlots() {
   const all = useData().classes
-  const now = todayDate()
-  const monday = shift(now, -((new Date().getDay() + 6) % 7))
-  const thisWeek = days.map((_, i) => shift(monday, i))
-  return useMyClasses().filter((c) => c.phase === 'active').flatMap(({ cls }) => {
+  const mine = useMyClasses().filter((c) => c.phase === 'active')
+  return (dates) => mine.flatMap(({ cls }) => {
     const art = ART[all.findIndex((c) => c.id === cls.id) % ART.length]
-    const slots = cls.weekly ?? cls.sessions.filter((s) => thisWeek.includes(s.date) && s.status !== 'cancelled').map((s) => ({ ...s, day: weekday(s.date) }))
-    return slots.filter((s) => days.includes(s.day)).map((s) => ({ key: `${cls.id} ${s.day} ${s.start}`, day: s.day, start: s.start, end: s.end, room: s.delivery === 'Online' ? 'Online' : s.room || 'Room not set', name: cls.subject, code: cls.code, teacher: educatorOf(cls).name, art }))
-  }).sort((a, b) => days.indexOf(a.day) - days.indexOf(b.day) || a.start.localeCompare(b.start))
+    const pattern = cls.weekly?.length && !cls.sessions.some((s) => s.slotKey)
+    const found = pattern
+      ? dates.flatMap((date) => cls.weekly.filter((s) => s.day === weekday(date)).map((s) => ({ ...s, date })))
+      : cls.sessions.filter((s) => dates.includes(s.date))
+    return found.map((s) => ({
+      key: `${cls.id} ${s.date} ${s.start}`, date: s.date, day: weekday(s.date), start: s.start, end: s.end, type: s.type ?? '', topic: s.title ?? '',
+      change: s.status === 'cancelled' ? 'Cancelled' : s.movedFrom ? 'Moved' : !pattern && cls.weekly?.length && !s.slotKey ? 'Extra' : '', off: s.status === 'cancelled',
+      room: s.delivery === 'Online' ? 'Online' : s.room || 'Room not set', name: cls.subject, code: cls.code, teacher: s.substitute || educatorOf(cls).name, art,
+    }))
+  }).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
 }
 
 /* the college's periods, any other time a class uses, and lunch */
@@ -46,12 +53,9 @@ function rowsOf(slots) {
 /* the first class still to finish, looking up to a week ahead */
 function nextOf(slots) {
   const now = new Date().toTimeString().slice(0, 5)
-  for (let i = 0; i <= 7; i++) {
-    const day = weekday(shift(todayDate(), i))
-    const found = slots.find((s) => s.day === day && (i > 0 || s.end > now))
-    if (found) return { ...found, ahead: i }
-  }
-  return null
+  const date = todayDate()
+  const found = slots.find((s) => !s.off && (s.date > date || (s.date === date && s.end > now)))
+  return found && { ...found, ahead: found.date === date ? 0 : found.date === shift(date, 1) ? 1 : 2 }
 }
 
 const placeIcon = (room) => (room === 'Online' ? Video : /lab/i.test(room) ? FlaskConical : MapPin)
@@ -73,12 +77,13 @@ function Lesson({ day, period, slots, today, next }) {
     const isNext = next?.key === c.key
     const Icon = placeIcon(c.room)
     return (
-      <div key={c.key} className={`mb-1 flex min-h-15 flex-col justify-center overflow-hidden rounded-lg border px-3 py-1.5 last:mb-0 transition-[border-color,box-shadow] duration-200 ${isNext ? 'border-night bg-night text-ink shadow-md shadow-night/15' : `${day === today ? 'border-night/15 bg-night/4' : 'border-night/8 bg-white'} text-night hover:border-night/25 hover:shadow-md hover:shadow-night/5`}`}>
+      <div key={c.key} className={`mb-1 flex min-h-15 flex-col justify-center overflow-hidden rounded-lg border px-3 py-1.5 last:mb-0 transition-[border-color,box-shadow] duration-200 ${c.off ? 'opacity-60' : ''} ${isNext ? 'border-night bg-night text-ink shadow-md shadow-night/15' : `${day === today ? 'border-night/15 bg-night/4' : 'border-night/8 bg-white'} text-night hover:border-night/25 hover:shadow-md hover:shadow-night/5`}`}>
         <p className="flex items-center gap-2 font-display text-[13px] leading-snug font-bold tracking-tight">
-          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: bright }} /><span className="truncate">{c.name}</span>
-          {isNext && <span className="ml-auto shrink-0 rounded bg-mint px-1.5 text-[10px] leading-4 text-night">Next</span>}
+          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: bright }} /><span className={`truncate ${c.off ? 'line-through' : ''}`}>{c.name}</span>
+          {c.change && <span className={`ml-auto shrink-0 rounded px-1.5 text-[10px] leading-4 text-night ${c.off ? 'bg-danger/25' : 'bg-mint/40'}`}>{c.change}</span>}
+          {isNext && !c.change && <span className="ml-auto shrink-0 rounded bg-mint px-1.5 text-[10px] leading-4 text-night">Next</span>}
         </p>
-        <p className={`truncate pl-4 text-[11px] leading-snug ${isNext ? 'text-ink/60' : 'text-night/45'}`}>{c.teacher}</p>
+        <p className={`truncate pl-4 text-[11px] leading-snug ${isNext ? 'text-ink/60' : 'text-night/45'}`}>{c.topic ? `${c.topic}, ` : ''}{c.teacher}</p>
         <p className={`mt-1 flex items-center gap-1.5 pl-4 text-[11px] font-medium whitespace-nowrap ${isNext ? 'text-ink/85' : ''}`} style={isNext ? undefined : { color: deep }}>
           <Icon size={12} aria-hidden /> <span className="truncate">{c.room}</span>
         </p>
@@ -102,7 +107,7 @@ function UpNext({ slots, next }) {
         </div>
       </div>
       <ol aria-label={`${names[next.day]}'s classes`} className="flex divide-x divide-night/8 overflow-hidden rounded-lg border border-night/8 max-sm:w-full">
-        {slots.filter((s) => s.day === next.day).map((s) => (
+        {slots.filter((s) => s.date === next.date && !s.off).map((s) => (
           <li key={s.key} className={`min-w-0 flex-1 px-3 py-2 sm:w-24 sm:flex-none ${s.key === next.key ? 'bg-night text-ink' : 'bg-night/2'}`}>
             <p className={`text-[11px] tabular-nums ${s.key === next.key ? 'text-ink/65' : 'text-night/45'}`}>{clock(s.start)}</p>
             <p className="truncate font-display text-sm font-bold">{s.code}</p>
@@ -114,14 +119,22 @@ function UpNext({ slots, next }) {
 }
 
 export default function Timetable() {
-  const slots = useWeek()
-  const weekdayNow = weekday(todayDate())
-  const today = days.includes(weekdayNow) ? weekdayNow : ''
+  const on = useSlots()
+  const now = todayDate()
+  const sunday = weekday(now) === 'Sun'
+  const current = mondayOf(sunday ? shift(now, 1) : now) // on a Sunday the week ahead is the useful one
+  const [monday, setMonday] = useState(current)
+  const dates = Object.fromEntries(days.map((d, i) => [d, shift(monday, i)]))
+  const slots = on(Object.values(dates))
+  const today = days.find((d) => dates[d] === now) ?? ''
+  const ahead = on(Array.from({ length: 8 }, (_, i) => shift(now, i)))
   const [day, setDay] = useState(today || 'Mon')
-  const next = nextOf(slots)
+  const next = nextOf(ahead)
   const periods = rowsOf(slots)
-  const labs = slots.filter((s) => /lab/i.test(s.room)).length
-  const online = slots.filter((s) => s.room === 'Online').length
+  const held = slots.filter((s) => !s.off)
+  const labs = held.filter((s) => /lab/i.test(s.room)).length
+  const online = held.filter((s) => s.room === 'Online').length
+  const step = `grid size-9 place-items-center rounded-lg border border-night/12 bg-white hover:border-night/35 ${ring}`
 
   return (
     <div className="space-y-3">
@@ -130,10 +143,18 @@ export default function Timetable() {
           <h2 className="font-display text-3xl font-bold tracking-tight">Timetable</h2>
           <p className="mt-1 text-sm text-night/55">{student.programme}, {student.semester}, {student.section}</p>
         </div>
-        <p className="text-sm text-night/55">{slots.length} classes a week, {labs} labs, {online} online</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-sm text-night/55">{held.length} {held.length === 1 ? 'class' : 'classes'}, {labs} {labs === 1 ? 'lab' : 'labs'}, {online} online</p>
+          <div className="flex items-center gap-1.5">
+            <button type="button" aria-label="Previous week" className={step} onClick={() => setMonday(shift(monday, -7))}><ChevronLeft size={16} aria-hidden /></button>
+            <p role="status" className="min-w-40 text-center text-sm font-semibold">{niceDate(monday)} to {niceDate(dates.Sat)}</p>
+            <button type="button" aria-label="Next week" className={step} onClick={() => setMonday(shift(monday, 7))}><ChevronRight size={16} aria-hidden /></button>
+            {monday !== current && <button type="button" className={`ml-1 text-sm font-medium underline underline-offset-4 ${ring}`} onClick={() => setMonday(current)}>This week</button>}
+          </div>
+        </div>
       </header>
 
-      {next ? <UpNext slots={slots} next={next} /> : <p className="rounded-2xl border border-dashed border-night/15 bg-white px-5 py-4 text-sm text-night/55">Your teachers have not set any class times yet.</p>}
+      {next ? <UpNext slots={ahead} next={next} /> : <p className="rounded-2xl border border-dashed border-night/15 bg-white px-5 py-4 text-sm text-night/55">No classes in the next seven days.</p>}
 
       {/* full week on wide screens; --row splits the height left on screen between the four periods */}
       <section className="overflow-x-auto rounded-2xl border border-night/8 bg-white p-2 shadow-sm shadow-night/5 max-lg:hidden">
@@ -144,7 +165,7 @@ export default function Timetable() {
               <th scope="col" className="w-24"><span className="sr-only">Time</span></th>
               {days.map((d) => (
                 <th key={d} scope="col" className={`h-9 border-b-2 font-display text-sm ${d === today ? 'border-night font-bold text-night' : 'border-night/8 font-semibold text-night/45'}`}>
-                  {names[d]}{d === today && <span className="ml-2 inline-block size-1.5 rounded-full bg-mint-deep align-middle"><span className="sr-only">Today</span></span>}
+                  {names[d]} <span className="font-normal text-night/45 tabular-nums">{Number(dates[d].slice(8))}</span>{d === today && <span className="ml-2 inline-block size-1.5 rounded-full bg-mint-deep align-middle"><span className="sr-only">Today</span></span>}
                 </th>
               ))}
             </tr>
